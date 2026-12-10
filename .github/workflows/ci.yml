@@ -1,0 +1,46 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [ "main", "feature/**", "docs/**" ]
+  pull_request:
+    branches: [ "main", "feature/**", "docs/**" ]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ai_assistant
+          POSTGRES_USER: assistant
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U assistant -d ai_assistant"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v5
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+
+    - name: Run Deterministic Gate (Compile + Tests + Flyway pgvector + Zero-Korean + Sanitization)
+      env:
+        POSTGRES_PASSWORD: ci_test_password
+        AI_API_KEY: ci-dummy-key
+      run: ./gradlew check --info

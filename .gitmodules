@@ -1,0 +1,3 @@
+[submodule "tools/universal-audit-core"]
+	path = tools/universal-audit-core
+	url = https://github.com/KBG183/universal-audit-core.git

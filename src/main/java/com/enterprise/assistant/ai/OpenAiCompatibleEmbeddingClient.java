@@ -1,0 +1,36 @@
+package com.enterprise.assistant.ai;
+
+import java.util.List;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
+    private final RestClient client;
+    private final AiProperties properties;
+
+    public OpenAiCompatibleEmbeddingClient(RestClient client, AiProperties properties) {
+        this.client = client;
+        this.properties = properties;
+    }
+
+    @Override
+    public float[] embed(String text) {
+        Response response = client.post().uri("/embeddings")
+                .body(new Request(properties.embeddingModel(), text))
+                .retrieve().body(Response.class);
+        if (response == null || response.data() == null || response.data().size() != 1
+                || response.data().get(0) == null) {
+            throw new IllegalStateException("Expected one embedding from the AI provider.");
+        }
+        float[] vector = response.data().get(0).embedding();
+        if (vector == null || vector.length != properties.embeddingDimensions()) {
+            throw new IllegalStateException("Unexpected embedding dimensions from the AI provider.");
+        }
+        return vector;
+    }
+
+    private record Request(String model, String input) {}
+    private record Response(List<Item> data) {}
+    private record Item(float[] embedding) {}
+}

@@ -1,0 +1,16 @@
+{
+    "quality-engine-harness":  {
+                                   "PreToolUse":  [
+                                                      {
+                                                          "matcher":  "run_command",
+                                                          "hooks":  [
+                                                                        {
+                                                                            "type":  "command",
+                                                                            "command":  "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./hooks/pre_cmd_guard.ps1",
+                                                                            "timeout":  5
+                                                                        }
+                                                                    ]
+                                                      }
+                                                  ]
+                               }
+}

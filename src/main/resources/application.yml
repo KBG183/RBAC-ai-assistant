@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: ai-assistant
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ai_assistant}
+    username: ${POSTGRES_USER:assistant}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  ai:
+    provider: ${AI_PROVIDER:ollama}
+    base-url: ${AI_BASE_URL:http://localhost:11434/v1}
+    api-key: ${AI_API_KEY}
+    chat-model: ${AI_CHAT_MODEL:qwen4-unbound-128k}
+    embedding-model: ${AI_EMBEDDING_MODEL:bge-m3}
+    embedding-dimensions: ${AI_EMBEDDING_DIMENSIONS:1024}

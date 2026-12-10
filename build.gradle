@@ -1,0 +1,131 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.enterprise'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	runtimeOnly 'org.postgresql:postgresql'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+tasks.register('verifyZeroKorean') {
+	group = 'verification'
+	description = 'Enforce Zero-Korean gate across all tracked source, config, and documentation files.'
+	doLast {
+		def koreanPattern = ~/[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/
+		def violations = []
+		def scanTree = { File baseDir, List<String> includes, List<String> excludes = [] ->
+			if (!baseDir.exists()) return
+			fileTree(dir: baseDir, includes: includes, excludes: excludes).each { File f ->
+				if (f.name.contains('_KO')) return
+				def lines = f.readLines('UTF-8')
+				for (int i = 0; i < lines.size(); i++) {
+					if (lines[i] =~ koreanPattern) {
+						violations.add("${project.relativePath(f)}:L${i + 1}: ${lines[i].trim()}")
+					}
+				}
+			}
+		}
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties'])
+		scanTree(file('docs'), ['**/*.md'])
+		scanTree(file('prompts'), ['**/*.md'])
+		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])
+		scanTree(file('.github'), ['**/*.yml', '**/*.yaml', '**/*.md'])
+		['build.gradle', 'settings.gradle', 'README.md', 'GEMINI.md', 'AGENTS.md', 'qa-profile.json', 'project_manifest.json'].each { n ->
+			def f = file(n)
+			if (f.exists()) {
+				def lines = f.readLines('UTF-8')
+				for (int i = 0; i < lines.size(); i++) {
+					if (lines[i] =~ koreanPattern) {
+						violations.add("${n}:L${i + 1}: ${lines[i].trim()}")
+					}
+				}
+			}
+		}
+		if (!violations.isEmpty()) {
+			throw new GradleException("Zero-Korean gate failed:\n" + violations.join('\n'))
+		}
+	}
+}
+
+tasks.register('verifySanitization') {
+	group = 'verification'
+	description = 'Enforce sanitization: block local absolute user paths, current username, and private Tailscale IPs.'
+	doLast {
+		def currentUser = System.getProperty('user.name')
+		def forbiddenPatterns = [
+			['(?i)[A-Za-z]:[\\\\/]+Users[\\\\/]+', 'Hardcoded Windows Users directory'],
+			['(?i)(?:^|[\\s"\'=:(])/(?:Users|home)/[^\\s"\'<>]+', 'Hardcoded Unix Users/home directory'],
+			['(?<!\\d)100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.\\d{1,3}\\.\\d{1,3}(?!\\d)', 'Private Tailscale CGNAT IP range'],
+			['(?i)\\b[a-z0-9-]+\\.ts\\.net\\b', 'Tailscale MagicDNS hostname']
+		]
+		if (currentUser && currentUser.length() >= 3 && !(currentUser in ['runner', 'postgres', 'assistant'])) {
+			forbiddenPatterns.add(["(?i)\\b${java.util.regex.Pattern.quote(currentUser)}\\b".toString(), 'Local username'])
+		}
+		def violations = []
+		def scanLines = { File f ->
+			def rel = project.relativePath(f).replace('\\', '/')
+			def lines = f.readLines('UTF-8')
+			for (int i = 0; i < lines.size(); i++) {
+				forbiddenPatterns.each { p ->
+					if (lines[i] =~ p[0]) {
+						def maskedLine = lines[i].replaceAll(p[0], '<REDACTED>')
+						violations.add("${rel}:L${i + 1} [${p[1]}]: ${maskedLine.trim()}")
+					}
+				}
+			}
+		}
+		def scanTree = { File baseDir, List<String> includes, List<String> excludes = [] ->
+			if (!baseDir.exists()) return
+			fileTree(dir: baseDir, includes: includes, excludes: excludes).each { File f ->
+				if (f.name.contains('_KO')) return
+				scanLines(f)
+			}
+		}
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties'])
+		scanTree(file('docs'), ['**/*.md'])
+		scanTree(file('prompts'), ['**/*.md'])
+		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])
+		scanTree(file('.github'), ['**/*.yml', '**/*.yaml', '**/*.md'])
+		['settings.gradle', 'README.md', 'GEMINI.md', 'AGENTS.md', 'qa-profile.json', 'project_manifest.json'].each { n ->
+			def f = file(n)
+			if (f.exists()) scanLines(f)
+		}
+		if (!violations.isEmpty()) {
+			throw new GradleException("Sanitization gate failed:\n" + violations.join('\n'))
+		}
+	}
+}
+
+tasks.named('check') {
+	dependsOn 'verifyZeroKorean', 'verifySanitization'
+}

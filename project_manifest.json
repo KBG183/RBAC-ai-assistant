@@ -1,0 +1,145 @@
+{
+    "schema_version":  "1.0",
+    "project_meta":  {
+                         "id":  "proj_4__________ai",
+                         "name":  "Enterprise RBAC AI Assistant",
+                         "tech_stack":  [
+                                            "java",
+                                            "spring-boot"
+                                        ]
+                     },
+    "build_and_test":  {
+                           "check":  {
+                                         "executable":  "./gradlew",
+                                         "arguments":  [
+                                                           "check"
+                                                       ]
+                                     },
+                           "test":  {
+                                        "executable":  "./gradlew",
+                                        "arguments":  [
+                                                          "test"
+                                                      ]
+                                    },
+                           "compile":  {
+                                           "executable":  "./gradlew",
+                                           "arguments":  [
+                                                             "compileJava"
+                                                         ]
+                                       }
+                       },
+    "risk_routing":  {
+                         "high_risk_patterns":  [
+                                                    "src/main/**/security/*",
+                                                    "src/main/**/auth/*",
+                                                    "*Service.java",
+                                                    "*ServiceImpl.java",
+                                                    "*Calculator.java",
+                                                    "*Controller.java",
+                                                    "*ExceptionHandler.java",
+                                                    "*Mapper.java",
+                                                    "*Mapper.xml",
+                                                    "*.sql",
+                                                    "src/main/resources/templates/**/*.html",
+                                                    "*SecurityConfig*.java",
+                                                    "src/main/resources/application*.yml",
+                                                    "src/main/resources/application*.properties",
+                                                    "build.gradle*",
+                                                    "pom.xml"
+                                                ],
+                         "random_spot_check_ratio":  0.1
+                     },
+    "domain_rules":  [
+                         {
+                             "id":  "spring_security_invariants",
+                             "prompt_path":  "prompts/domain_spring_java.md",
+                             "target_patterns":  [
+                                                     "src/main/**/*.java",
+                                                     "src/main/resources/application*",
+                                                     "src/main/resources/mapper/**/*.xml",
+                                                     "src/main/resources/db/**/*.sql",
+                                                     "src/main/resources/templates/**/*.html"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_proof-first",
+                             "prompt_path":  "prompts/pack_proof-first.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_false-positive-filter",
+                             "prompt_path":  "prompts/pack_false-positive-filter.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_staged-promote",
+                             "prompt_path":  "prompts/pack_staged-promote.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_adversarial-breaker",
+                             "prompt_path":  "prompts/pack_adversarial-breaker.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_contract-integrity",
+                             "prompt_path":  "prompts/pack_contract-integrity.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         },
+                         {
+                             "id":  "pack_infra-qa",
+                             "prompt_path":  "prompts/pack_infra-qa.md",
+                             "target_patterns":  [
+                                                     "**/*"
+                                                 ]
+                         }
+                     ],
+    "sanitization":  {
+                         "forbidden_patterns":  [
+                                                    "(?i)(?:spring\\.datasource\\.)?password\\s*[:=]\\s*(?!\\$\\{[A-Za-z0-9_]+\\}\\s*$)[^\\s\"\u0027]+",
+                                                    "(?i)(?:jwt\\.)?secret\\s*[:=]\\s*(?!\\$\\{[A-Za-z0-9_]+\\}\\s*$)[^\\s\"\u0027]+"
+                                                ],
+                         "exclude_paths":  [
+                                               "build/",
+                                               "target/",
+                                               ".gradle/",
+                                               "audit/",
+                                               "logs/"
+                                           ]
+                     },
+    "governance":  {
+                       "zero_korean_scan":  false,
+                       "finding_queue_path":  "audit/finding_queue.json",
+                       "audit_log_path":  "audit/audit.log",
+                       "evidence_path":  "audit/evidence",
+                       "timeout_seconds":  180,
+                       "max_input_bytes":  131072,
+                       "proof_tests":  [
+                                           "com.enterprise.assistant.rag.RagQueryServiceTest"
+                                       ]
+                   },
+    "ai_endpoints":  {
+                         "qwen":  {
+                                      "url":  "http://localhost:11434/api/generate",
+                                      "model":  "auto"
+                                  },
+                         "claude":  {
+                                        "url":  "https://api.anthropic.com/v1/messages",
+                                        "model":  "claude-sonnet-5-5"
+                                    },
+                         "codex":  {
+                                       "executable":  "codex",
+                                       "model":  "gpt-6.2-astra"
+                                   }
+                     }
+}

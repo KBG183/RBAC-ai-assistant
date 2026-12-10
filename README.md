@@ -1,0 +1,54 @@
+# Enterprise RBAC AI Assistant（社内権限ベース AI 業務アシスタント）
+
+Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）で構成された、**権限分離・承認ワークフロー（HITL）・全件監査ログ**を備えたエンタープライズ向け RAG 業務アシスタントです。
+
+---
+
+## 1. コア機能（4本の柱）
+
+1. **権限ベース RAG（RBAC Pre-Filtering）**:
+   - HTTP Basic 認証された `AssistantUserPrincipal` から部署（`dept`）と職級（`role_level`）をサーバー側で取得し、リクエストDTO由来の権限偽装を遮断します。
+   - ベクトル類似度検索（`document_chunks` ⇔ `documents`）の SQL `WHERE` 句段階で閲覧権限のない文書を除外し、回答には参照文書とページ出典を付与します。
+2. **承認型実行（Human-in-the-Loop / HITL）**:
+   - AI が業務アクションを即時確定せず、`approval_requests` に承認待ちドラフトを生成し、権限を持つ承認者の明示的承認後にのみ反映します。
+3. **監査ログおよびモデル抽象化**:
+   - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
+   - OpenAI 互換インターフェース（`AiChatClient` / `AiEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
+4. **30問自動評価セット**:
+   - 権限外文書の遮断率および根拠整合性を自動検証し、`universal-audit-core` パイプラインと連携して品質を計測します。
+
+---
+
+## 2. 技術スタック
+
+| 区分 | 技術・バージョン |
+|---|---|
+| Language / Framework | Java 17, Spring Boot 4.2.0 |
+| Database / Vector | PostgreSQL 16 (`pgvector`), Flyway, Spring Data JPA / JdbcClient |
+| Security | Spring Security (`BCryptPasswordEncoder`, Stateless HTTP Basic) |
+| AI / Embedding | OpenAI 互換 REST (`qwen4-unbound-128k`, `bge-m3` 1024次元) |
+| QA / Audit Engine | `universal-audit-core`, JUnit 5, Gradle (`verifyZeroKorean`, `verifySanitization`) |
+
+---
+
+## 3. ローカル環境セットアップおよび検証コマンド
+
+```bash
+# 1. PostgreSQL (pgvector) コンテナ起動
+docker compose up -d
+
+# 2. 開発プロファイルで起動（application-dev.yml 利用）
+./gradlew bootRun --args="--spring.profiles.active=dev"
+
+# 3. 決定論的ゲート実行（コンパイル・テスト・Zero-Korean・サニタイズ検証）
+./gradlew check
+```
+
+---
+
+## 4. ガバナンスおよび品質ゲート
+
+- 最上位規約: [GEMINI.md](GEMINI.md)
+- エージェント運用・5層検証規約: [AGENTS.md](AGENTS.md)
+- 開発計画書: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- 日次監査証跡レポート: [audit/evidence/EVIDENCE_REPORT.md](audit/evidence/EVIDENCE_REPORT.md)

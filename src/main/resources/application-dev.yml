@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    password: ${POSTGRES_PASSWORD:assistant_dev_pw}
+
+app:
+  ai:
+    api-key: ${AI_API_KEY:ollama}

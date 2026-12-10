@@ -1,0 +1,112 @@
+{
+  "profile_version": "1.0",
+  "project_name": "RBAC-ai-assistant",
+  "output_contract_prompt": "prompts/pack_contract-integrity.md",
+  "deterministic_gate": {
+    "preset": "gradle_check",
+    "timeout_seconds": 300
+  },
+  "target_scope": {
+    "include_extensions": [
+      ".java",
+      ".xml",
+      ".sql",
+      ".yml",
+      ".yaml",
+      ".properties",
+      ".ps1",
+      ".json",
+      ".gradle"
+    ],
+    "exclude_paths": [
+      "build/",
+      "scratch/",
+      "audit/",
+      "tools/"
+    ]
+  },
+  "funnel": {
+    "high_risk_patterns": [
+      "*Service.java",
+      "*Controller.java",
+      "*Repository.java",
+      "*Security*.java",
+      "*.sql",
+      "application*.yml",
+      "application*.yaml",
+      "qa-profile.json",
+      "project_manifest.json",
+      "build.gradle"
+    ],
+    "max_batch_files": 5,
+    "max_batch_chars": 12000,
+    "spot_check_percent": 10
+  },
+  "domains": {
+    "RAG_SECURITY": {
+      "path_regex": "(?i)rag|security|auth|document|chunk",
+      "prompts": [
+        "prompts/domain_spring_java.md"
+      ],
+      "fallback_file": "src/main/java/com/enterprise/assistant/rag/RagQueryService.java",
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
+    "APPROVAL_WORKFLOW": {
+      "path_regex": "(?i)approval|workflow|hitl",
+      "prompts": [
+        "prompts/domain_spring_java.md"
+      ],
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
+    "AUDIT_MODEL": {
+      "path_regex": "(?i)audit|ai/|client|properties",
+      "prompts": [
+        "prompts/domain_spring_java.md"
+      ],
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
+    "INFRA_QA": {
+      "path_regex": "(?i)^(\\.github/.*|qa-profile\\.json|project_manifest\\.json|build\\.gradle)$",
+      "prompts": [
+        "prompts/pack_infra-qa.md"
+      ],
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
+    "OTHER": {
+      "path_regex": ".*",
+      "prompts": [],
+      "think_level_l1": "off",
+      "think_level_l2": "off"
+    }
+  },
+  "models": {
+    "qwen_model": "qwen4-unbound-128k:latest",
+    "claude_model": "claude-sonnet-5-5",
+    "codex_default_model": "gpt-6.2-sol",
+    "codex_high_risk_model": "gpt-6.2-astra",
+    "num_ctx": 131072
+  },
+  "sanitization": {
+    "enforce_zero_korean": true,
+    "allow_korean_glob": "*_KO*",
+    "citation_extensions": [
+      "java",
+      "xml",
+      "sql",
+      "yml",
+      "yaml",
+      "properties",
+      "ps1",
+      "json",
+      "gradle"
+    ]
+  },
+  "cross_role": {
+    "mode2_receipt_path": "scratch/antigravity_review.json",
+    "require_mode2_receipt": true
+  }
+}
