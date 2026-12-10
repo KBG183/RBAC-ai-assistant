@@ -6,7 +6,7 @@
                                                           "hooks":  [
                                                                         {
                                                                             "type":  "command",
-                                                                            "command":  "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./hooks/pre_cmd_guard.ps1",
+                                                                            "command":  "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .agents/hooks/pre_cmd_guard.ps1",
                                                                             "timeout":  5
                                                                         }
                                                                     ]

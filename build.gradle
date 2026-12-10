@@ -126,6 +126,47 @@ tasks.register('verifySanitization') {
 	}
 }
 
+tasks.register('verifyConfigConsistency') {
+	group = 'verification'
+	description = 'Verify SSOT consistency across qa-profile.json, project_manifest.json, and .agents/hooks.json.'
+	doLast {
+		def slurper = new groovy.json.JsonSlurper()
+		def qaProfile = slurper.parse(file('qa-profile.json'), 'UTF-8')
+		def manifest = slurper.parse(file('project_manifest.json'), 'UTF-8')
+		def hooks = slurper.parse(file('.agents/hooks.json'), 'UTF-8')
+
+		def qaQwen = qaProfile?.models?.qwen_model?.toString()
+		def manifestQwen = manifest?.ai_endpoints?.qwen?.model?.toString()
+		if (!qaQwen || qaQwen == 'auto' || qaQwen != manifestQwen) {
+			throw new GradleException("Config consistency failed: qwen_model mismatch or 'auto' (qa-profile=${qaQwen}, project_manifest=${manifestQwen}).")
+		}
+
+		def qaZeroKr = qaProfile?.sanitization?.enforce_zero_korean == true
+		def manifestZeroKr = manifest?.governance?.zero_korean_scan == true
+		if (!qaZeroKr || !manifestZeroKr) {
+			throw new GradleException("Config consistency failed: zero-Korean flag must be true in both files (qa-profile=${qaZeroKr}, project_manifest=${manifestZeroKr}).")
+		}
+
+		def projectId = manifest?.project_meta?.id?.toString() ?: ''
+		if (!projectId || projectId.contains('__')) {
+			throw new GradleException("Config consistency failed: invalid project_meta.id '${projectId}'.")
+		}
+
+		hooks?.'quality-engine-harness'?.'PreToolUse'?.each { entry ->
+			entry?.hooks?.each { h ->
+				def cmd = h?.command?.toString() ?: ''
+				def m = (cmd =~ /-File\s+([^\s"']+)/)
+				if (m.find()) {
+					def scriptPath = m.group(1)
+					if (!file(scriptPath).exists()) {
+						throw new GradleException("Config consistency failed: hook script not found at '${scriptPath}'.")
+					}
+				}
+			}
+		}
+	}
+}
+
 tasks.named('check') {
-	dependsOn 'verifyZeroKorean', 'verifySanitization'
+	dependsOn 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
 }

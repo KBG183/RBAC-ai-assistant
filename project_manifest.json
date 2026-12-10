@@ -1,7 +1,7 @@
 {
     "schema_version":  "1.0",
     "project_meta":  {
-                         "id":  "proj_4__________ai",
+                         "id":  "rbac-ai-assistant",
                          "name":  "Enterprise RBAC AI Assistant",
                          "tech_stack":  [
                                             "java",
@@ -118,20 +118,30 @@
                                            ]
                      },
     "governance":  {
-                       "zero_korean_scan":  false,
+                       "zero_korean_scan":  true,
                        "finding_queue_path":  "audit/finding_queue.json",
                        "audit_log_path":  "audit/audit.log",
                        "evidence_path":  "audit/evidence",
                        "timeout_seconds":  180,
                        "max_input_bytes":  131072,
                        "proof_tests":  [
-                                           "com.enterprise.assistant.rag.RagQueryServiceTest"
+                                           {
+                                               "id":  "rag_query_service_test",
+                                               "command":  {
+                                                               "executable":  "./gradlew",
+                                                               "arguments":  [
+                                                                                 "test",
+                                                                                 "--tests",
+                                                                                 "com.enterprise.assistant.rag.RagQueryServiceTest"
+                                                                             ]
+                                                           }
+                                           }
                                        ]
                    },
     "ai_endpoints":  {
                          "qwen":  {
                                       "url":  "http://localhost:11434/api/generate",
-                                      "model":  "auto"
+                                      "model":  "qwen4-unbound-128k:latest"
                                   },
                          "claude":  {
                                         "url":  "https://api.anthropic.com/v1/messages",

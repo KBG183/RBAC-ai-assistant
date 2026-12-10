@@ -49,7 +49,7 @@
         "prompts/domain_spring_java.md"
       ],
       "fallback_file": "src/main/java/com/enterprise/assistant/rag/RagQueryService.java",
-      "think_level_l1": "off",
+      "think_level_l1": "low",
       "think_level_l2": "low"
     },
     "APPROVAL_WORKFLOW": {
@@ -57,7 +57,7 @@
       "prompts": [
         "prompts/domain_spring_java.md"
       ],
-      "think_level_l1": "off",
+      "think_level_l1": "low",
       "think_level_l2": "low"
     },
     "AUDIT_MODEL": {
@@ -65,7 +65,7 @@
       "prompts": [
         "prompts/domain_spring_java.md"
       ],
-      "think_level_l1": "off",
+      "think_level_l1": "low",
       "think_level_l2": "low"
     },
     "INFRA_QA": {
@@ -73,7 +73,7 @@
       "prompts": [
         "prompts/pack_infra-qa.md"
       ],
-      "think_level_l1": "off",
+      "think_level_l1": "low",
       "think_level_l2": "low"
     },
     "OTHER": {
