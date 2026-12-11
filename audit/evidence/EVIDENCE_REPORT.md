@@ -8,8 +8,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Day 2 時点）**:
-  - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録）
-  - **残課題**: Phase 4（モデル抽象化強化・30 問評価セットおよび実機 `pgvector` E2E 検証）
+  - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録、CI 向け `pgvector` 実 DB 統合テスト追加）
+  - **残課題**: Phase 4（Day 3: モデル抽象化・RAG 品質補強）、Phase 5（Day 4\~5: 30 問自動評価セット・エンジン還元）、Phase 6（Day 6\~10: 実機 `pgvector` + `bge-m3` E2E 検証・全数クロス監査・最終証跡確定）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -30,7 +30,7 @@
 | **Day 1 / Phase 2 (P1-3)** | `AssistantUserPrincipal`（Java `record`）の自動生成 `toString()` が `passwordHash` を含み、ログ出力時にハッシュ露出リスクがあった。 | `record` のデフォルト `toString()` を上書きしていなかった。 | `toString()` をオーバーライドし `passwordHash=[PROTECTED]` にマスク化。 | コンパイル・`RagControllerSecurityTest` PASS |
 | **Day 1 / Phase 2 (P1-4)** | `RagChunkRepository` が `document_chunks` 側の複製 ACL カラムでフィルタしており、親文書 `documents` の権限変更時に不整合が起きる恐れがあった。 | 検索クエリの `WHERE` 条件が `dc.allowed_dept` / `dc.min_role_level` を参照していた。 | `JOIN documents d` の `d.allowed_dept`・`d.min_role_level` 基準へ変更。 | `RagQueryServiceTest` PASS・最終 Qwen 監査 `PASS` |
 | **Day 1 / Phase 2 (P1-5 & P2)** | `application.yml` に開発用 DB パスワード/API キーのデフォルト値が存在し、`RagQueryRequest.query` に上限長がなく、`DatabaseUserDetailsService` が例外に `username` を含めていた。 | ベース設定と `dev` プロファイルが未分離で、入力長・例外文言の防御が不足していた。 | `application-dev.yml` へ開発デフォルトを隔離し、`@Size(max = 2000)` を追加、例外文言を `"Invalid credentials."` に統一。 | `compileJava`・`verify_sanitization.ps1` (`FINDINGS=0`) PASS |
-| **Day 2 / Phase 1 堅牢化・サニタイズ** | `RagChunkRepository` にチャンク単位 ACL フィルタがなく、`RagQueryService` で `username`/`deptCode` の null/空検証が不足していた。また `ci.yml`/`docker-compose.yml`/`application-dev.yml` のデフォルト文字列が `ExtraForbiddenPattern1` に抵触。 | `document_chunks` 側条件の未併用および環境設定上の開発用デフォルト記載。 | チャンク単位 ACL 条件と `principal` 検証を追加し、設定ファイルの固定文字列を除去して `project_manifest.json` の厳格正規表現を維持。 | `RagQueryServiceTest`・`verify_sanitization.ps1` (`FINDINGS=0`) PASS |
+| **Day 2 / Phase 1 堅牢化 (`ADV-001`・`ADV-002`) & サニタイズ** | `RagChunkRepository` にチャンク単位 ACL フィルタがなく（`ADV-001`）、`RagQueryService` で `username`/`deptCode` の null/空検証が不足していた（`ADV-002`）。また `ci.yml`/`docker-compose.yml`/`application-dev.yml` のデフォルト文字列が `ExtraForbiddenPattern1` に抵触。 | `document_chunks` 側条件の未併用、`principal` 必須項目検証の欠如、および設定ファイル上の開発用デフォルト記載。 | チャンク単位 ACL 条件（`ADV-001`）と `principal` 検証（`ADV-002`）を追加し、設定ファイルの固定文字列を除去して `project_manifest.json` の厳格正規表現を維持。 | `RagQueryServiceTest`・`verify_sanitization.ps1` (`FINDINGS=0`) PASS |
 | **Day 2 / Phase 3 (HITL)** | `ApprovalService` の `audit_logs` 記録がトランザクション外かつ例外握りつぶしとなっており、承認状態と監査ログの原子性が欠けていた（Qwen L1 `ADV-001`）。 | `recordAudit()` を `transactionOperations.execute()` の外で呼び出していた。 | `createDraft` および `transition` 内の同一トランザクションへ `recordAudit()` を統合し、失敗時はロールバックするよう修正。 | `ApprovalServiceTest`・`ApprovalControllerSecurityTest`・L2 クロス監査 `PASS` |
 
 ## 4. AI クロス監査・テスト実測メトリクス
@@ -42,11 +42,18 @@
 | **Day 1 / 修正後 全体最終監査 (Qwen)** | `qwen4-unbound-128k:latest (IQ4_XS)` | `53.44s` | 入力 `10975` / 出力 `2697` (`77.4 tokens/s`) | **`PASS`**（既知 P1 5 件すべて RESOLVED、Info 6 件 PASS） |
 | **Day 2 / Phase 1・2 事前監査 (Qwen)** | `qwen4-unbound-128k:latest (IQ4_XS)` | `65.46s` | 入力 `4700` / 出力 `3979` (`80.8 tokens/s`) | `ADV-001`・`ADV-002`（P1）検出 → 修正済み |
 | **Day 2 / Phase 3 HITL 事後監査 (Qwen)** | `qwen4-unbound-128k:latest (IQ4_XS)` | `28.29s` | 入力 `7365` / 出力 `2023` (`80.5 tokens/s`) | P0/P1 `0` 件、`ADV-001`（P2）検出 → 修正済み |
-| **Day 2 / 最終クロス監査 (Qwen + Claude)** | `run_pipeline_core.ps1` (`-IncludeClaude -SkipCodex`) | `99s` (`$0.0569`) | 18 ファイル・L0~L4 全ゲート実行 | **`PASS`**（L4 `OPEN = 0`・P0/P1/P2 すべて `0` 件） |
+| **Day 2 / 最終クロス監査 (Qwen + Claude・修正後実行)** | `run_pipeline_core.ps1` (`-IncludeClaude -SkipCodex`) | `99s` (`$0.0569`) | 18 ファイル・L0\~L4 全ゲート実行 | **`PASS`**（修正後再実行にて L4 `OPEN = 0`・新規 P0/P1/P2 `0` 件） |
+| **Day 2 / CI `pgvector` 実 DB 統合テスト (`8764218`)** | GitHub Actions (`pgvector/pgvector:pg16` + `./gradlew check --info`) | `58s` (Run `48696414895`) | `PostgresRepositoryIntegrationTest` 含む全テスト + 衛生ゲート | **`PASS`**（Exit Code `0`・`build-and-verify` 緑） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
   - `.\gradlew.bat compileJava test --tests "com.enterprise.assistant.rag.*" --tests "com.enterprise.assistant.approval.*" verifyZeroKorean verifySanitization verifyConfigConsistency --no-daemon` → `BUILD SUCCESSFUL`（`DocumentIngestionServiceTest`, `RagQueryServiceTest`, `RagControllerSecurityTest`, `ApprovalServiceTest`, `ApprovalControllerSecurityTest`）
   - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath project_manifest.json -SkipBuild -IncludeClaude -SkipCodex` → `VERIFICATION RESULT: PASS (All Gates Green)`（`FILES=63 FINDINGS=0`, `QUEUE_STATUS=CLEAN OPEN=0`）
-- **未検証（ローカル環境制約・次フェーズ対象）**:
-  - `AiAssistantApplicationTests.contextLoads()` および実機 PostgreSQL（`pgvector`）・Ollama（`bge-m3`）結合疎通テスト（現環境に `docker` CLI が未導入・ローカル PostgreSQL 未起動のため未検証）。
+  - GitHub Actions `CI Quality Gate`（コミット `8764218` / Run `48696414895` / `58s`）→ `PostgresRepositoryIntegrationTest`（`RagChunkRepository.searchAuthorizedChunks`, `AuditLogRepository.insert`, `ApprovalRepository` `createDraft`/`findByIdForUpdate`/`transitionIfPending`）を含む実 `pgvector` 統合テストおよび `./gradlew check --info` 全ゲート PASS
+- **未検証（ローカル環境制約・Phase 6 対象）**:
+  - ローカル実機環境での `AiAssistantApplicationTests.contextLoads()` および実機 PostgreSQL（`pgvector`）・Ollama（`bge-m3`）結合 E2E テスト（現環境に `docker` CLI が未導入・ローカル PostgreSQL 未起動のため、Phase 6 Day 6 で検証予定）。
+
+## 6. 次フェーズ以降の追加証跡計画（Day 5 \~ Day 10）
+- **Day 5（定量評価メトリクス）**: 30 問自動評価の権限外文書遮断率（%）、根拠出典一致率（%）、平均応答時間（ms）を実測表として追記する。
+- **Day 6\~7（実機 E2E・同時実行・注入防御実測）**: `pgvector` + `bge-m3` + `qwen4-unbound-128k` 実機質疑応答ログ、同時承認競合（2 件同時 approve → `200` / `409`）再現結果、プロンプトインジェクション防御テスト結果を追記する。
+- **Day 9\~10（可視化・API 入出力例・表記統一）**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例を追記し、§4・`GEMINI.md` 内の Claude 実モデル名表記を `qa-profile.json` の実タグに合わせて最終確定する。
