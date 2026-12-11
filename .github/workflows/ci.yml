@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_DB: ai_assistant
           POSTGRES_USER: assistant
-          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -41,6 +41,6 @@ jobs:
 
     - name: Run Deterministic Gate (Compile + Tests + Flyway pgvector + Zero-Korean + Sanitization)
       env:
-        POSTGRES_PASSWORD: ci_test_password
+        POSTGRES_PASSWORD: ""
         AI_API_KEY: ci-dummy-key
       run: ./gradlew check --info

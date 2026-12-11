@@ -1,6 +1,6 @@
 spring:
   datasource:
-    password: ${POSTGRES_PASSWORD:assistant_dev_pw}
+    password: ${POSTGRES_PASSWORD}
 
 app:
   ai:

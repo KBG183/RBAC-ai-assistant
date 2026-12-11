@@ -44,6 +44,8 @@ public class RagChunkRepository {
                 JOIN documents d ON d.id = dc.document_id
                 WHERE (d.allowed_dept = 'ALL' OR d.allowed_dept = :userDept)
                   AND d.min_role_level <= :userRoleLevel
+                  AND (dc.allowed_dept = 'ALL' OR dc.allowed_dept = :userDept)
+                  AND dc.min_role_level <= :userRoleLevel
                 ORDER BY dc.embedding <=> CAST(:queryVector AS vector) ASC
                 LIMIT :topK
                 """, Map.of("queryVector", vectorLiteral(queryVector), "userDept", userDept,

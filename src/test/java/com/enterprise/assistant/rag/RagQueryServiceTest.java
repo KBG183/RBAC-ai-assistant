@@ -110,6 +110,15 @@ class RagQueryServiceTest {
         verifyAudit(principal, request, List.of(77L), "[ERROR] IllegalStateException");
     }
 
+    @Test
+    void rejectsPrincipalWithBlankDepartment() {
+        var principal = new AssistantUserPrincipal(16L, "eve", "hash", " ", 10, "USER");
+        var request = new RagQueryRequest("Policy?", 2);
+
+        assertThrows(IllegalArgumentException.class, () -> service.query(request, principal));
+        verifyNoInteractions(embeddings, repository, chat, auditLogs);
+    }
+
     private void verifyAudit(
             AssistantUserPrincipal principal,
             RagQueryRequest request,

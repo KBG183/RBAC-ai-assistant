@@ -1,0 +1,34 @@
+{
+    "schema_version":  "1.0",
+    "updated_utc":  "2026-12-11T01:46:00.2217611Z",
+    "items":  [
+                  {
+                      "id":  "F-20261211014511-C9234F",
+                      "status":  "RESOLVED",
+                      "severity":  "MEDIUM",
+                      "file":  "project_manifest.json",
+                      "line":  109,
+                      "rule":  "sanitization-regex-bypass",
+                      "evidence":  "Replaced overly permissive (?!\\$) and ci_test_password exemptions with strict ${VAR} placeholder enforcement.",
+                      "source_run_id":  "20261211_014335_7548_c774f8c3",
+                      "created_utc":  "2026-12-11T01:45:11.4830636Z",
+                      "resolution_evidence":  "Restored strict regex in project_manifest.json:109 and removed hardcoded/default passwords from application-dev.yml, docker-compose.yml, ci.yml",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-11T01:45:59.7486082Z"
+                  },
+                  {
+                      "id":  "F-20261211014511-D0C971",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "project_manifest.json",
+                      "line":  109,
+                      "rule":  "AUDIT",
+                      "evidence":  "(?!\\\\$)(?!ci_test_password\\\\b)[^\\\\s\\\"\\u0027]+",
+                      "source_run_id":  "20261211_014335_7548_c774f8c3",
+                      "created_utc":  "2026-12-11T01:45:11.4834081Z",
+                      "resolution_evidence":  "Restored strict regex in project_manifest.json:109 and removed hardcoded/default passwords from application-dev.yml, docker-compose.yml, ci.yml",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-11T01:46:00.2158174Z"
+                  }
+              ]
+}

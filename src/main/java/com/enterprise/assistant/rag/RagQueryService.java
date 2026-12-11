@@ -45,6 +45,10 @@ public class RagQueryService {
         if (principal == null || principal.userId() == null) {
             throw new IllegalArgumentException("Authenticated user principal is required.");
         }
+        if (principal.username() == null || principal.username().isBlank()
+                || principal.deptCode() == null || principal.deptCode().isBlank()) {
+            throw new IllegalArgumentException("Authenticated user principal requires username and department.");
+        }
         long startedNanos = System.nanoTime();
         int effectiveTopK = Math.min(Math.max(request.topK(), 1), MAX_TOP_K);
         List<Long> referencedChunkIds = List.of();

@@ -40,5 +40,8 @@ out/
 .env
 *_KO*
 audit/runs/
+audit/cache/
+audit/audit.log
+audit/evidence/*/
 docs/daily_audit_temp.log
 scratch/

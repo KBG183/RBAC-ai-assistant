@@ -47,7 +47,7 @@ flowchart LR
 | 日次 | 状態 | フェーズ / 実装対象 | 主な成果物・検証内容 |
 |:---:|:---:|---|---|
 | **Day 1** | **完了** | Phase 1-2: 基盤・認証RBAC・監査基盤 | Spring Boot 4.2 + `pgvector` スキーマ、OpenAI互換AIクライアント、`AssistantUserPrincipal` RBAC事前フィルタ、`audit_logs` 全件・失敗経路記録、クロス監査是正 |
-| **Day 2** | **予定** | Phase 3: HITL承認ワークフロー | `approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、作成者・承認者分離、二重承認防止 |
+| **Day 2** | **完了** | Phase 1 堅牢化 & Phase 3: HITL 承認ワークフロー | `approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、作成者・承認者分離、二重承認防止、L0~L4 クロス監査 PASS |
 | **Day 3** | **予定** | Phase 4: モデル抽象化・RAG品質補強 | プロファイル切替、プロンプトインジェクション対策、出典ページ・引用メタデータ整備 |
 | **Day 4-5** | **予定** | Phase 5: 30問自動評価セット | 権限外文書遮断率・根拠整合性ベンチマーク、`universal-audit-core` 連携評価 |
 | **Day 6-10** | **予定** | Phase 6: 統合テスト・証跡完成 | 実DB（`pgvector`）統合テスト、全数クロス監査、ポートフォリオ最終整備 |
