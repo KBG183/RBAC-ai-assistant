@@ -13,9 +13,9 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
    - AI が業務アクションを即時確定せず、`approval_requests` に承認待ちドラフトを生成し、権限を持つ承認者の明示的承認後にのみ反映します。
 3. **監査ログおよびモデル抽象化**:
    - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
-   - OpenAI 互換インターフェース（`AiChatClient` / `AiEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
-4. **30問自動評価セット**:
-   - 権限外文書の遮断率および根拠整合性を自動検証し、`universal-audit-core` パイプラインと連携して品質を計測します。
+   - OpenAI 互換インターフェース（`ChatClient` / `EmbeddingClient`、実装: `OpenAiCompatibleChatClient` / `OpenAiCompatibleEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
+4. **今後の拡張計画（Phase 5 予定）**:
+   - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を自動検証し、`universal-audit-core` パイプラインと連携して品質を計測する予定です。
 
 ---
 
@@ -31,9 +31,27 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 
 ---
 
-## 3. ローカル環境セットアップおよび検証コマンド
+## 3. 主要 REST エンドポイント
+
+| Method | Path | 概要 | 主な権限・検証 |
+|---|---|---|---|
+| `POST` | `/api/rag/query` | 権限フィルタ適用 RAG 問い合わせ | HTTP Basic 認証必須、部署・職級で事前絞り込み |
+| `POST` | `/api/approvals` | HITL 承認ドラフト（`PENDING`）起案 | 認証必須、JSON オブジェクト payload 検証 |
+| `GET` | `/api/approvals/{id}` | 承認リクエスト詳細照会 | 起案者本人または `roleLevel >= 20` のみ閲覧可 |
+| `POST` | `/api/approvals/{id}/approve` | 承認および業務アクション実行 | `roleLevel >= 20`・起案者本人不可・二重承認防止 |
+| `POST` | `/api/approvals/{id}/reject` | 却下および監査ログ記録 | `roleLevel >= 20`・起案者本人不可・`PENDING` のみ遷移可 |
+
+---
+
+## 4. ローカル環境セットアップおよび検証コマンド
+
+起動前に必須環境変数を設定してください（`application.yml` / `application-dev.yml` / `docker-compose.yml` に固定パスワードは含まれていません）。
 
 ```bash
+# 必須環境変数の設定例（PowerShell の場合は $env:POSTGRES_PASSWORD="..."）
+export POSTGRES_PASSWORD="your-local-dev-password"
+export AI_API_KEY="ollama"
+
 # 1. PostgreSQL (pgvector) コンテナ起動
 docker compose up -d
 
@@ -46,7 +64,7 @@ docker compose up -d
 
 ---
 
-## 4. ガバナンスおよび品質ゲート
+## 5. ガバナンスおよび品質ゲート
 
 - 最上位規約: [GEMINI.md](GEMINI.md)
 - エージェント運用・5層検証規約: [AGENTS.md](AGENTS.md)

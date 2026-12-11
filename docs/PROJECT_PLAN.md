@@ -15,12 +15,11 @@
 
 | 日程 | フェーズ | 主な成果物 | 完了定義（DoD） |
 |---|---|---|---|
-| **Day 1** | Phase 0 & Phase 1 初版 | `docker-compose.yml`、Spring Boot 4.2.0 / Java 17 骨格、`V1__init.sql`、`universal-audit-core` サブモジュール + 6 パック、OpenAI 互換 AI クライアント、`RagChunkRepository` / `RagQueryService`、初回 Qwen 監査 | `compileJava`、`RagQueryServiceTest`、`verify_sanitization.ps1` が PASS し、初回 Qwen 指摘事項（`ADV-001`..`ADV-006`）をトリアージ済み |
-| **Day 2** | Phase 1 堅牢化 & DB 疎通 | `ADV-002`（`RestClient` タイムアウト）、`ADV-005`（`topK` 上限）、`vectorLiteral` null/空チェック、`DocumentIngestionService` 入力検証の修正、ローカル Docker `pgvector` 登録・検索確認 | 単体テスト PASS、実機 `pgvector` + `bge-m3` によるエンドツーエンド検索をローカルで検証済み |
-| **Day 3\~4** | Phase 2: 認証 Principal & 監査ログ | サーバー側認証バインディング（`SecurityContext` からの部署・役職抽出による `ADV-001` 解消）、`AuditLogRepository` および監査記録サービス実装（`ADV-003`） | テストにて他部署・権限不足アクセスを遮断し、全問い合わせが `audit_logs` に永続化されることを確認 |
-| **Day 5\~6** | Phase 3: HITL 承認ワークフロー | 意図判定による起案作成（`approval_requests` の `PENDING` 登録）、承認者権限チェックおよびトランザクション実行を伴う `ApprovalService`（`approve` / `reject`）実装（`ADV-004`） | 無権限承認者の拒否、不正・重複状態遷移の遮断、JUnit 5 テスト PASS |
-| **Day 7\~8** | Phase 4: 30 問評価 & エンジン還元 | 30 問評価データセット（権限遮断ケース + 出典精度ケース）、自動評価ランナー、`universal-audit-core` への AI / RAG ルールパック還元 | 遮断率および出典精度メトリクスを含む自動評価レポートを `audit/evidence` に生成済み |
-| **Day 9\~10** | 最終検証 & クローズ | `./gradlew check` 全体実行、マルチ AI クロス監査（`qwen4-unbound-128k` + Codex）、L4 Finding Queue クローズ（`OPEN = 0`）、README および証跡ドキュメント整備 | ビルド、テスト、サニタイズゲート、L4 キュー検証がすべて PASS |
+| **Day 1** | Phase 0 \~ Phase 2（先行実装） | `docker-compose.yml`、Spring Boot 4.2.0 / Java 17 骨格、`V1__init.sql`、`universal-audit-core` 導入、OpenAI 互換 AI クライアント、`RagChunkRepository` / `RagQueryService`、`AssistantUserPrincipal`、`audit_logs` 全件・失敗経路記録 | `compileJava`、RAG 単体/WebMvc テスト、`verify_sanitization.ps1` が PASS し、初回・Phase 2 クロス監査指摘を解消済み |
+| **Day 2** | Phase 1 堅牢化 & Phase 3（HITL） | チャンク単位 ACL 併用・`principal` 検証追加、`approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、`ApprovalService` / `ApprovalController`、CI 向け `pgvector` 実 DB 統合テスト追加、サニタイズ基準厳格化 | 単体・WebMvc テスト、`verifyZeroKorean` / `verifySanitization`、L0\~L4 クロス監査 PASS（ローカル実機 `bge-m3` E2E は未実施・Phase 6 で検証） |
+| **Day 3** | Phase 4: モデル抽象化・RAG 品質補強 | プロファイル切替、プロンプトインジェクション対策、出典ページ・引用メタデータ整備 | 設定切替・注入防御・出典メタデータテスト PASS |
+| **Day 4\~5** | Phase 5: 30 問自動評価セット & エンジン還元 | 30 問評価データセット（権限遮断ケース + 出典精度ケース）、自動評価ランナー、`universal-audit-core` への AI / RAG ルールパック還元 | 遮断率および出典精度メトリクスを含む自動評価レポートを `audit/evidence` に生成済み |
+| **Day 6\~10** | Phase 6: 統合テスト・証跡完成 | 実機 `pgvector` + `bge-m3` 結合検証、`./gradlew check` 全体実行、マルチ AI クロス監査（`qwen4-unbound-128k` + Codex + Claude）、L4 Finding Queue クローズ（`OPEN = 0`）、README および証跡ドキュメント整備 | ビルド、テスト、実 DB 統合テスト、サニタイズゲート、L4 キュー検証がすべて PASS |
 
 ## 4. 品質・ガバナンスゲート（`universal-audit-core`）
 - **L0**: `verify_sanitization.ps1`（機密情報 / PII / 日本語・文字種検査）、`check_engine_sync.ps1 -ManifestOnly`、`verify_commit_msg.ps1`。
