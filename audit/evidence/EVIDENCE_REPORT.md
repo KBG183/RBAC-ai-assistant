@@ -1,5 +1,7 @@
 # プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 21 件台帳・`audit/evidence/*` 24 件アーカイブ・CI URL）
+
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
 - **4 本柱**:
@@ -55,6 +57,7 @@
 | **Day 5 / 汎用エンジン還元 事前監査 (Qwen + Codex)** | `qwen4-unbound-128k:latest` / `gpt-6.3-astra` | `109.7s` (Qwen) / `126.1s` (Codex) | エンジン堅牢化 3 候補並列監査 | **最適設計を実装へ反映済み**（L4 誤検知緩和・`$runId` 予算・`-SanitizeKorean`） |
 | **Day 5 / 汎用エンジン検証 (Pester + Sync)** | `Invoke-Pester` + `check_engine_sync.ps1 -ManifestOnly` | 72 テスト | `engine.Core.Tests.ps1` (23) + `engine.Features.Tests.ps1` (49) | **`72/72 PASS`**・`STATE=SYNCED STALE=0 FILES=37` |
 | **Day 5 / Phase 5-2 事後 L1\~L4 クロス監査 (`task-695`)** | `run_pipeline_core.ps1` (`-IncludeClaude -SkipBuild -Phase "PostDiff"`) | `2m51s` | Qwen + Claude + Codex + L3 実証反証 | **`PASS`**（L3 誤検知 3 件却下・P2/Advisory 2 件記録・blocking P0/P1 `0` 件・`OPEN = 0`） |
+| **Day 5 / Medium 是正監査 (`8a34d59`, `c943a85`)** | `qwen4-unbound-128k:latest` / `gpt-6.3-astra` + Gradle + Pester + CI | `115.57s` (Qwen) / `66.3s` (Codex) | Qwen `3456/7475` (`73.9 tok/s`), `runRagEval` `30/30` (`3.77ms`), Pester `101/101`, CI `#49233205993` & `#49233193100` | **`PASS`**（入力検証 400 監査ログ補完・L2/L1/予算/JSON エスケープ是正・両 CI 緑） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:

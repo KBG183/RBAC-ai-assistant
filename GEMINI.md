@@ -35,7 +35,7 @@ GitHub公開成果物（`src/`, `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/
 工学的に検証されていない絶対的保証や誇張表現を排除する。記述は実測メトリクス、JUnitテスト結果、ソース行番号等の物理的証拠のみに基づく。
 
 ## 7. 事前検証および日次1-Shot同期
-コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。日次締め時は `docs/PROJECT_PLAN.md` と `audit/evidence/EVIDENCE_REPORT.md`（および `*_KO.md` 対照本）を単一バッチで同期し、`docs/daily_audit_temp.log` を整理する。
+コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。日次締め時は `docs/PROJECT_PLAN.md` と `audit/evidence/EVIDENCE_REPORT.md`・`audit/evidence/EVIDENCE_REPORT_DETAILED.md`（および各 `*_KO.md` 対照本）を単一バッチで同期し、`docs/daily_audit_temp.log` を整理する。
 
 ## 8. インラインPowerShell実行制限 (INCIDENT-62)
 複数行や変数展開を伴うPowerShell処理は `scratch/` 配下にUTF-8スクリプト（`.ps1`）を作成し、`$ErrorActionPreference = 'Stop'` および UTF-8 宣言を付与して実行する。

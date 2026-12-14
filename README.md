@@ -69,4 +69,5 @@ docker compose up -d
 - 最上位規約: [GEMINI.md](GEMINI.md)
 - エージェント運用・5層検証規約: [AGENTS.md](AGENTS.md)
 - 開発計画書: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
-- 日次監査証跡レポート: [audit/evidence/EVIDENCE_REPORT.md](audit/evidence/EVIDENCE_REPORT.md)
+- 日次監査証跡レポート（要約版）: [audit/evidence/EVIDENCE_REPORT.md](audit/evidence/EVIDENCE_REPORT.md)
+- 詳細品質・セキュリティ証跡書（全件ログ）: [audit/evidence/EVIDENCE_REPORT_DETAILED.md](audit/evidence/EVIDENCE_REPORT_DETAILED.md)
