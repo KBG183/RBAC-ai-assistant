@@ -21,10 +21,49 @@ try {
         [Console]::Out.Write($resp)
         exit 0
     }
-    if ($cmd -match '(?i)/PURGE') {
-        $resp = @{ decision = 'deny'; reason = 'Blocked dangerous /PURGE flag.' } | ConvertTo-Json -Compress
-        [Console]::Out.Write($resp)
-        exit 0
+    $CmdRuleTable = @(
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-001'
+            Scope   = 'Command'
+            Pattern = '(?i)/PURGE'
+            Reason  = 'Blocked dangerous /PURGE flag.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-002'
+            Scope   = 'Segment'
+            Pattern = '(?i)\bgit(?:\.exe)?\b(?:\s+(?:-[Cc]\s+\S+|--no-pager|--bare))*\s+push(?:\s|$)'
+            Exclude = '(?:git_push_and_watch\.ps1|--dry-run)'
+            Reason  = 'Direct git push is blocked by CI harness. Use ./git_push_and_watch.ps1 instead.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-003'
+            Scope   = 'Segment'
+            Pattern = '(?i)(?:^\s*|\|\s*)(?:Remove-Item|ri|del|erase|rd|rmdir|rm)(?:\.exe)?\b'
+            Reason  = 'Permanent deletion (Remove-Item/del/rm) is blocked. Use ./move_to_recycle_bin.ps1 after approval.'
+        }
+    )
+
+    $segments = $cmd -split '(?:;|&&|\|\||\r?\n)+'
+    foreach ($rule in $CmdRuleTable) {
+        $matched = $false
+        if ($rule.Scope -eq 'Segment') {
+            foreach ($seg in $segments) {
+                if ($seg -match $rule.Pattern) {
+                    if ($rule.PSObject.Properties['Exclude'] -and $rule.Exclude -and ($seg -match $rule.Exclude)) {
+                        continue
+                    }
+                    $matched = $true
+                    break
+                }
+            }
+        } else {
+            if ($cmd -match $rule.Pattern) { $matched = $true }
+        }
+        if ($matched) {
+            $resp = @{ decision = 'deny'; ruleId = $rule.Id; reason = $rule.Reason } | ConvertTo-Json -Depth 3 -Compress
+            [Console]::Out.Write($resp)
+            exit 0
+        }
     }
     [Console]::Out.Write('{"decision":"allow"}')
 } catch {

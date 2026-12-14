@@ -86,8 +86,8 @@
   "models": {
     "qwen_model": "qwen4-unbound-128k:latest",
     "claude_model": "claude-sonnet-5-5",
-    "codex_default_model": "gpt-6.2-sol",
-    "codex_high_risk_model": "gpt-6.2-astra",
+    "codex_default_model": "gpt-6.3-astra",
+    "codex_high_risk_model": "gpt-6.3-astra",
     "num_ctx": 131072
   },
   "sanitization": {

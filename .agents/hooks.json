@@ -10,6 +10,16 @@
                                                                             "timeout":  5
                                                                         }
                                                                     ]
+                                                      },
+                                                      {
+                                                          "matcher":  "write_file|edit_file",
+                                                          "hooks":  [
+                                                                        {
+                                                                            "type":  "command",
+                                                                            "command":  "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .agents/hooks/pre_write_guard.ps1",
+                                                                            "timeout":  5
+                                                                        }
+                                                                    ]
                                                       }
                                                   ]
                                }

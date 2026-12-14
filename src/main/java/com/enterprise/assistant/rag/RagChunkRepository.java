@@ -38,7 +38,8 @@ public class RagChunkRepository {
     public List<DocumentChunkSearchResult> searchAuthorizedChunks(float[] queryVector, String userDept,
                                                                    int userRoleLevel, int topK) {
         return jdbc.query("""
-                SELECT dc.id AS chunk_id, d.id AS document_id, d.title, dc.page_number, dc.content,
+                SELECT dc.id AS chunk_id, d.id AS document_id, d.title, d.source_path,
+                       dc.page_number, dc.content,
                        dc.embedding <=> CAST(:queryVector AS vector) AS distance
                 FROM document_chunks dc
                 JOIN documents d ON d.id = dc.document_id
@@ -51,8 +52,8 @@ public class RagChunkRepository {
                 """, Map.of("queryVector", vectorLiteral(queryVector), "userDept", userDept,
                 "userRoleLevel", userRoleLevel, "topK", topK),
                 (rs, row) -> new DocumentChunkSearchResult(rs.getLong("chunk_id"), rs.getLong("document_id"),
-                        rs.getString("title"), rs.getInt("page_number"), rs.getString("content"),
-                        rs.getDouble("distance")));
+                        rs.getString("title"), rs.getString("source_path"), rs.getInt("page_number"),
+                        rs.getString("content"), rs.getDouble("distance")));
     }
 
     private static String vectorLiteral(float[] vector) {
