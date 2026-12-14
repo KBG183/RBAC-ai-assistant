@@ -15,7 +15,7 @@ public class AuditLogRepository {
     }
 
     public void insert(
-            long userId,
+            Long userId,
             String username,
             String deptCode,
             int roleLevel,
@@ -36,7 +36,11 @@ public class AuditLogRepository {
                         referenced_chunk_ids, response_text, model_provider, model_name, latency_ms
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """);
-            ps.setLong(1, userId);
+            if (userId != null) {
+                ps.setLong(1, userId);
+            } else {
+                ps.setNull(1, java.sql.Types.BIGINT);
+            }
             ps.setString(2, username);
             ps.setString(3, deptCode);
             ps.setInt(4, roleLevel);

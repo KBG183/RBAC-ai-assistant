@@ -60,23 +60,23 @@ public class RagQueryService {
     }
 
     public RagQueryResponse query(RagQueryRequest request, AssistantUserPrincipal principal) {
-        if (request == null || request.query() == null || request.query().isBlank() || request.topK() == null) {
-            throw new IllegalArgumentException("Valid query and topK are required.");
-        }
-        if (principal == null || principal.userId() == null) {
-            throw new IllegalArgumentException("Authenticated user principal is required.");
-        }
-        if (principal.username() == null || principal.username().isBlank()
-                || principal.deptCode() == null || principal.deptCode().isBlank()) {
-            throw new IllegalArgumentException("Authenticated user principal requires username and department.");
-        }
         long startedNanos = System.nanoTime();
-        int effectiveTopK = Math.min(Math.max(request.topK(), 1), MAX_TOP_K);
         List<Long> referencedChunkIds = List.of();
         String auditResponseText = null;
 
         RuntimeException primaryFailure = null;
         try {
+            if (request == null || request.query() == null || request.query().isBlank() || request.topK() == null) {
+                throw new IllegalArgumentException("Valid query and topK are required.");
+            }
+            if (principal == null || principal.userId() == null) {
+                throw new IllegalArgumentException("Authenticated user principal is required.");
+            }
+            if (principal.username() == null || principal.username().isBlank()
+                    || principal.deptCode() == null || principal.deptCode().isBlank()) {
+                throw new IllegalArgumentException("Authenticated user principal requires username and department.");
+            }
+            int effectiveTopK = Math.min(Math.max(request.topK(), 1), MAX_TOP_K);
             String sanitizedQuery = promptInjectionGuard.validateAndSanitizeQuery(request.query());
             float[] vector = embeddings.embed(sanitizedQuery);
             List<DocumentChunkSearchResult> chunks = repository.searchAuthorizedChunks(
@@ -114,20 +114,29 @@ public class RagQueryService {
             throw ex;
         } finally {
             long latencyMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
+            Long auditUserId = principal != null ? principal.userId() : null;
+            String auditUsername = (principal != null && principal.username() != null && !principal.username().isBlank())
+                    ? principal.username()
+                    : "[ANONYMOUS]";
+            String auditDeptCode = (principal != null && principal.deptCode() != null && !principal.deptCode().isBlank())
+                    ? principal.deptCode()
+                    : "[UNKNOWN]";
+            int auditRoleLevel = principal != null ? principal.roleLevel() : 0;
+            String auditQueryText = (request != null && request.query() != null) ? request.query() : "";
             try {
                 auditLogs.insert(
-                        principal.userId(),
-                        principal.username(),
-                        principal.deptCode(),
-                        principal.roleLevel(),
-                        request.query(),
+                        auditUserId,
+                        auditUsername,
+                        auditDeptCode,
+                        auditRoleLevel,
+                        auditQueryText,
                         referencedChunkIds,
                         auditResponseText,
                         aiProperties.provider(),
                         aiProperties.chatModel(),
                         latencyMs);
             } catch (RuntimeException auditEx) {
-                log.error("Failed to persist audit log for userId={}", principal.userId(), auditEx);
+                log.error("Failed to persist audit log for userId={}", auditUserId, auditEx);
                 if (primaryFailure != null) {
                     primaryFailure.addSuppressed(auditEx);
                 } else {

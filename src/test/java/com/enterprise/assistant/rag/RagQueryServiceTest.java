@@ -117,12 +117,26 @@ class RagQueryServiceTest {
     }
 
     @Test
-    void rejectsPrincipalWithBlankDepartment() {
+    void rejectsPrincipalWithBlankDepartmentAndRecordsAuditLog() {
         var principal = new AssistantUserPrincipal(16L, "eve", "hash", " ", 10, "USER");
         var request = new RagQueryRequest("Policy?", 2);
 
         assertThrows(IllegalArgumentException.class, () -> service.query(request, principal));
-        verifyNoInteractions(embeddings, repository, chat, auditLogs);
+        verifyNoInteractions(embeddings, repository, chat);
+        verify(auditLogs).insert(
+                eq(16L), eq("eve"), eq("[UNKNOWN]"), eq(10), eq("Policy?"),
+                eq(List.of()), eq("[ERROR] IllegalArgumentException"),
+                eq("openai-compatible"), eq("policy-model"), longThat(ms -> ms >= 0));
+    }
+
+    @Test
+    void rejectsNullRequestAndNullPrincipalAndRecordsAuditLog() {
+        assertThrows(IllegalArgumentException.class, () -> service.query(null, null));
+        verifyNoInteractions(embeddings, repository, chat);
+        verify(auditLogs).insert(
+                eq((Long) null), eq("[ANONYMOUS]"), eq("[UNKNOWN]"), eq(0), eq(""),
+                eq(List.of()), eq("[ERROR] IllegalArgumentException"),
+                eq("openai-compatible"), eq("policy-model"), longThat(ms -> ms >= 0));
     }
 
     @Test

@@ -189,7 +189,7 @@ public class RagEvaluationCli {
         AuditLogRepository auditLogs = new AuditLogRepository(null) {
             @Override
             public void insert(
-                    long userId,
+                    Long userId,
                     String username,
                     String deptCode,
                     int roleLevel,

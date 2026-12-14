@@ -14,8 +14,8 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 3. **監査ログおよびモデル抽象化**:
    - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
    - OpenAI 互換インターフェース（`ChatClient` / `EmbeddingClient`、実装: `OpenAiCompatibleChatClient` / `OpenAiCompatibleEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
-4. **今後の拡張計画（Phase 5 予定）**:
-   - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を自動検証し、`universal-audit-core` パイプラインと連携して品質を計測する予定です。
+4. **自動評価基盤（Phase 5 実装済み）**:
+   - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を検証する `rag_eval_dataset_30.json`、`RagEvaluationCli`、`EvalReportFormatter`、Gradle `runRagEval` タスクを実装済みです（Phase 6 で実機 `pgvector` + `bge-m3` E2E 検証を予定）。
 
 ---
 
