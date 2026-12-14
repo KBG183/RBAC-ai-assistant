@@ -16,8 +16,11 @@ public class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
 
     @Override
     public float[] embed(String text) {
+        Object requestBody = "openai".equalsIgnoreCase(properties.provider())
+                ? new DimensionRequest(properties.embeddingModel(), text, properties.embeddingDimensions())
+                : new Request(properties.embeddingModel(), text);
         Response response = client.post().uri("/embeddings")
-                .body(new Request(properties.embeddingModel(), text))
+                .body(requestBody)
                 .retrieve().body(Response.class);
         if (response == null || response.data() == null || response.data().size() != 1
                 || response.data().get(0) == null) {
@@ -31,6 +34,7 @@ public class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
     }
 
     private record Request(String model, String input) {}
+    private record DimensionRequest(String model, String input, int dimensions) {}
     private record Response(List<Item> data) {}
     private record Item(float[] embedding) {}
 }

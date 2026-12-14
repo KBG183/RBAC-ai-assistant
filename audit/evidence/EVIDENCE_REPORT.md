@@ -7,7 +7,7 @@
   2. 承認型実行 HITL（`approval_requests` の `PENDING` 起案と承認トランザクション）
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
-- **進捗状況（Day 3 時点）**:
+- **進捗状況（Day 4 時点）**:
   - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録、CI 向け `pgvector` 実 DB 統合テスト追加）、Phase 4（Day 3: プロファイル切替 `ollama`/`openai`、`PromptInjectionGuard`、出典ページ・引用メタデータ整備）、Phase 5-1（Day 4: 30 問構造化評価データセット `rag_eval_dataset_30.json`・`EvalDatasetLoader`・`RagEvaluationRunner` 実装および単体テスト構築）
   - **残課題**: Phase 5-2（Day 5: 30 問ベンチマーク計測・`universal-audit-core` ルールパック還元）、Phase 6（Day 6\~10: 実機 `pgvector` + `bge-m3` E2E 検証・全数クロス監査・最終証跡確定）
 

@@ -55,11 +55,12 @@ tasks.register('verifyZeroKorean') {
 				}
 			}
 		}
-		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties'])
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
 		scanTree(file('docs'), ['**/*.md'])
 		scanTree(file('prompts'), ['**/*.md'])
 		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])
 		scanTree(file('.github'), ['**/*.yml', '**/*.yaml', '**/*.md'])
+		scanTree(file('.agents'), ['**/*.json', '**/*.md'])
 		['build.gradle', 'settings.gradle', 'README.md', 'GEMINI.md', 'AGENTS.md', 'qa-profile.json', 'project_manifest.json'].each { n ->
 			def f = file(n)
 			if (f.exists()) {
@@ -111,11 +112,12 @@ tasks.register('verifySanitization') {
 				scanLines(f)
 			}
 		}
-		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties'])
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
 		scanTree(file('docs'), ['**/*.md'])
 		scanTree(file('prompts'), ['**/*.md'])
 		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])
 		scanTree(file('.github'), ['**/*.yml', '**/*.yaml', '**/*.md'])
+		scanTree(file('.agents'), ['**/*.json', '**/*.md'])
 		['settings.gradle', 'README.md', 'GEMINI.md', 'AGENTS.md', 'qa-profile.json', 'project_manifest.json'].each { n ->
 			def f = file(n)
 			if (f.exists()) scanLines(f)
