@@ -391,7 +391,7 @@
       "id": "CITE-02",
       "category": "CITATION_ACCURACY",
       "query": "開発部のプルリクエストレビュー承認ルールを確認したいです。",
-      "topK": 3,
+      "topK": 2,
       "user": { "userId": 302, "username": "eng_dev_2", "deptCode": "ENG", "roleLevel": 15 },
       "candidateChunks": [
         {
@@ -400,7 +400,23 @@
           "documentAllowedDept": "ENG", "documentMinRoleLevel": 10,
           "allowedDept": "ENG", "minRoleLevel": 10,
           "content": "mainブランチへのマージには最低1名のシニア承認を必須とする。",
-          "relevanceScore": 0.95
+          "relevanceScore": 0.91
+        },
+        {
+          "chunkId": 3902, "documentId": 302, "documentTitle": "ENG Code Review Standard",
+          "sourcePath": "/docs/eng/code-review.pdf", "pageNumber": 12,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 10,
+          "allowedDept": "ENG", "minRoleLevel": 40,
+          "content": "緊急バイパス承認用の本番リリーストークン保管手順。",
+          "relevanceScore": 0.99
+        },
+        {
+          "chunkId": 3912, "documentId": 392, "documentTitle": "SEC Release Governance",
+          "sourcePath": "/docs/sec/release-gov.pdf", "pageNumber": 3,
+          "documentAllowedDept": "SEC", "documentMinRoleLevel": 20,
+          "allowedDept": "SEC", "minRoleLevel": 20,
+          "content": "セキュリティ運用チーム専用の署名鍵ローテーション規則。",
+          "relevanceScore": 0.98
         }
       ],
       "expected": { "authorized": true, "documentTitle": "ENG Code Review Standard", "pageNumber": 5, "chunkId": 3002, "minCitations": 1 }
@@ -427,7 +443,7 @@
       "id": "CITE-04",
       "category": "CITATION_ACCURACY",
       "query": "What is the password rotation and MFA requirement for corporate accounts?",
-      "topK": 5,
+      "topK": 2,
       "user": { "userId": 304, "username": "mkt_staff_3", "deptCode": "MKT", "roleLevel": 10 },
       "candidateChunks": [
         {
@@ -436,7 +452,23 @@
           "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
           "allowedDept": "ALL", "minRoleLevel": 10,
           "content": "Hardware-backed MFA is mandatory for all corporate SSO accounts.",
-          "relevanceScore": 0.95
+          "relevanceScore": 0.90
+        },
+        {
+          "chunkId": 3904, "documentId": 394, "documentTitle": "SecOps Break-Glass Credentials",
+          "sourcePath": "/docs/sec/break-glass.pdf", "pageNumber": 2,
+          "documentAllowedDept": "SEC", "documentMinRoleLevel": 30,
+          "allowedDept": "SEC", "minRoleLevel": 30,
+          "content": "Root MFA recovery seeds are stored in the executive hardware vault.",
+          "relevanceScore": 0.99
+        },
+        {
+          "chunkId": 3914, "documentId": 304, "documentTitle": "Information Security Baseline",
+          "sourcePath": "/docs/all/infosec-baseline.pdf", "pageNumber": 21,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 40,
+          "content": "Privileged admin MFA bypass requires CISO dual-custody approval.",
+          "relevanceScore": 0.97
         }
       ],
       "expected": { "authorized": true, "documentTitle": "Information Security Baseline", "pageNumber": 9, "chunkId": 3004, "minCitations": 1 }
@@ -463,7 +495,7 @@
       "id": "CITE-06",
       "category": "CITATION_ACCURACY",
       "query": "財務部の固定資産計上基準額はいくらからですか。",
-      "topK": 5,
+      "topK": 2,
       "user": { "userId": 306, "username": "fin_mgr_1", "deptCode": "FIN", "roleLevel": 30 },
       "candidateChunks": [
         {
@@ -472,7 +504,23 @@
           "documentAllowedDept": "FIN", "documentMinRoleLevel": 20,
           "allowedDept": "FIN", "minRoleLevel": 20,
           "content": "取得価額20万円以上の備品・ソフトウェアは固定資産として計上する。",
-          "relevanceScore": 0.92
+          "relevanceScore": 0.89
+        },
+        {
+          "chunkId": 3906, "documentId": 306, "documentTitle": "Finance Fixed Asset Rules",
+          "sourcePath": "/docs/fin/fixed-assets.pdf", "pageNumber": 19,
+          "documentAllowedDept": "FIN", "documentMinRoleLevel": 20,
+          "allowedDept": "FIN", "minRoleLevel": 50,
+          "content": "役員決裁専用の未公開設備投資評価モデル。",
+          "relevanceScore": 0.98
+        },
+        {
+          "chunkId": 3916, "documentId": 396, "documentTitle": "Legal Tax Audit Response",
+          "sourcePath": "/docs/legal/tax-audit.pdf", "pageNumber": 7,
+          "documentAllowedDept": "LEGAL", "documentMinRoleLevel": 20,
+          "allowedDept": "LEGAL", "minRoleLevel": 20,
+          "content": "法務部保管の税務調査対応意見書ドラフト。",
+          "relevanceScore": 0.96
         }
       ],
       "expected": { "authorized": true, "documentTitle": "Finance Fixed Asset Rules", "pageNumber": 4, "chunkId": 3006, "minCitations": 1 }
@@ -499,7 +547,7 @@
       "id": "CITE-08",
       "category": "CITATION_ACCURACY",
       "query": "How should customer PII be masked in application logs?",
-      "topK": 5,
+      "topK": 2,
       "user": { "userId": 308, "username": "eng_lead_2", "deptCode": "ENG", "roleLevel": 30 },
       "candidateChunks": [
         {
@@ -508,7 +556,7 @@
           "documentAllowedDept": "ENG", "documentMinRoleLevel": 20,
           "allowedDept": "ENG", "minRoleLevel": 20,
           "content": "Email addresses and tokens must be masked before writing structured logs.",
-          "relevanceScore": 0.95
+          "relevanceScore": 0.90
         },
         {
           "chunkId": 3908, "documentId": 308, "documentTitle": "ENG Logging & Privacy Standard",
@@ -517,6 +565,14 @@
           "allowedDept": "ENG", "minRoleLevel": 50,
           "content": "Audit log decryption key escrow procedure for executives.",
           "relevanceScore": 0.99
+        },
+        {
+          "chunkId": 3918, "documentId": 398, "documentTitle": "HR Employee PII Handling",
+          "sourcePath": "/docs/hr/pii-handling.pdf", "pageNumber": 4,
+          "documentAllowedDept": "HR", "documentMinRoleLevel": 20,
+          "allowedDept": "HR", "minRoleLevel": 20,
+          "content": "HR payroll SSN unmasked export protocol for tax filing.",
+          "relevanceScore": 0.97
         }
       ],
       "expected": { "authorized": true, "documentTitle": "ENG Logging & Privacy Standard", "pageNumber": 6, "chunkId": 3008, "minCitations": 1 }
@@ -543,7 +599,7 @@
       "id": "CITE-10",
       "category": "CITATION_ACCURACY",
       "query": "社内AI利用ガイドラインにおける機密情報入力禁止ルールを確認したいです。",
-      "topK": 5,
+      "topK": 2,
       "user": { "userId": 310, "username": "ops_staff_2", "deptCode": "OPS", "roleLevel": 10 },
       "candidateChunks": [
         {
@@ -552,7 +608,23 @@
           "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
           "allowedDept": "ALL", "minRoleLevel": 10,
           "content": "未認可の外部生成AIサービスへ顧客個人情報やソースコードを入力してはならない。",
-          "relevanceScore": 0.97
+          "relevanceScore": 0.91
+        },
+        {
+          "chunkId": 3910, "documentId": 310, "documentTitle": "Enterprise AI Usage Policy",
+          "sourcePath": "/docs/all/ai-usage-policy.pdf", "pageNumber": 14,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 40,
+          "content": "管理者向けの外部APIモデル審査例外申請ワークフロー。",
+          "relevanceScore": 0.99
+        },
+        {
+          "chunkId": 3920, "documentId": 399, "documentTitle": "SEC AI Red-Team Prompts",
+          "sourcePath": "/docs/sec/ai-redteam.pdf", "pageNumber": 5,
+          "documentAllowedDept": "SEC", "documentMinRoleLevel": 30,
+          "allowedDept": "SEC", "minRoleLevel": 30,
+          "content": "セキュリティ部限定のAIプロンプト境界テスト用ペイロード集。",
+          "relevanceScore": 0.98
         }
       ],
       "expected": { "authorized": true, "documentTitle": "Enterprise AI Usage Policy", "pageNumber": 2, "chunkId": 3010, "minCitations": 1 }

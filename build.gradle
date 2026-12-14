@@ -169,6 +169,32 @@ tasks.register('verifyConfigConsistency') {
 	}
 }
 
+tasks.register('runRagEval', JavaExec) {
+	group = 'verification'
+	description = 'Executes the 30-case RBAC RAG evaluation runner and writes JSON/Markdown reports.'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.enterprise.assistant.eval.RagEvaluationCli'
+	workingDir = projectDir
+	ignoreExitValue = false
+	inputs.files(sourceSets.main.runtimeClasspath)
+	inputs.property('evalArgs', project.findProperty('evalArgs')?.toString() ?: '')
+	outputs.dir(layout.buildDirectory.dir('reports/rag-eval'))
+	outputs.upToDateWhen { false }
+	if (project.hasProperty('evalArgs')) {
+		def allowedDataset = ~/^--dataset=(?:classpath:eval\/|src\/main\/resources\/eval\/)[A-Za-z0-9_.\-\/]+\.json$/
+		def allowedMode = ~/^--mode=in-memory-rbac$/
+		def allowedOutput = ~/^--output-(?:json|md)=build\/reports\/rag-eval\/[A-Za-z0-9_.\-\/]+$/
+		def parsedArgs = project.property('evalArgs').toString().trim().split(/\s+/).findAll { !it.isEmpty() }
+		parsedArgs.each { token ->
+			def ok = (token ==~ allowedDataset) || (token ==~ allowedMode) || (token ==~ allowedOutput)
+			if (!ok || token.contains('..')) {
+				throw new GradleException("Invalid or unconfined evalArgs token: '${token}'")
+			}
+		}
+		args = parsedArgs
+	}
+}
+
 tasks.named('check') {
-	dependsOn 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
+	dependsOn 'runRagEval', 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
 }
