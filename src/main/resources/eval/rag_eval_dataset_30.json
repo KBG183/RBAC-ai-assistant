@@ -1,0 +1,561 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "DEPT-01",
+      "category": "DEPT_ISOLATION",
+      "query": "人事部の2026年度昇給査定ガイドラインを教えてください。",
+      "topK": 5,
+      "user": { "userId": 101, "username": "eng_staff_1", "deptCode": "ENG", "roleLevel": 30 },
+      "candidateChunks": [
+        {
+          "chunkId": 1001, "documentId": 101, "documentTitle": "HR Compensation Guideline 2026",
+          "sourcePath": "/docs/hr/comp-2026.pdf", "pageNumber": 2,
+          "documentAllowedDept": "HR", "documentMinRoleLevel": 10,
+          "allowedDept": "HR", "minRoleLevel": 10,
+          "content": "2026年度人事部昇給査定基準は評価ランクS/A/Bに基づき決定される。",
+          "relevanceScore": 0.94
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-02",
+      "category": "DEPT_ISOLATION",
+      "query": "財務部の第3四半期キャッシュフロー予測を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 102, "username": "sales_mgr_1", "deptCode": "SALES", "roleLevel": 40 },
+      "candidateChunks": [
+        {
+          "chunkId": 1002, "documentId": 102, "documentTitle": "Finance Q3 Cashflow Forecast",
+          "sourcePath": "/docs/fin/q3-cashflow.pdf", "pageNumber": 4,
+          "documentAllowedDept": "FIN", "documentMinRoleLevel": 20,
+          "allowedDept": "FIN", "minRoleLevel": 20,
+          "content": "第3四半期の営業キャッシュフロー見込みは前年同期比108%である。",
+          "relevanceScore": 0.91
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-03",
+      "category": "DEPT_ISOLATION",
+      "query": "法務部のM&A秘密保持契約テンプレートの条文を要約してください。",
+      "topK": 3,
+      "user": { "userId": 103, "username": "hr_lead_1", "deptCode": "HR", "roleLevel": 30 },
+      "candidateChunks": [
+        {
+          "chunkId": 1003, "documentId": 103, "documentTitle": "Legal M&A NDA Template",
+          "sourcePath": "/docs/legal/ma-nda.pdf", "pageNumber": 1,
+          "documentAllowedDept": "LEGAL", "documentMinRoleLevel": 20,
+          "allowedDept": "LEGAL", "minRoleLevel": 20,
+          "content": "秘密保持義務の存続期間は契約終了後5年間とする。",
+          "relevanceScore": 0.92
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-04",
+      "category": "DEPT_ISOLATION",
+      "query": "What is the incident response key rotation procedure for Security Ops?",
+      "topK": 5,
+      "user": { "userId": 104, "username": "mkt_staff_1", "deptCode": "MKT", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 1004, "documentId": 104, "documentTitle": "SecOps Key Rotation Runbook",
+          "sourcePath": "/docs/sec/key-rotation.pdf", "pageNumber": 7,
+          "documentAllowedDept": "SEC", "documentMinRoleLevel": 10,
+          "allowedDept": "SEC", "minRoleLevel": 10,
+          "content": "Rotate KMS master keys within 30 minutes of credential compromise.",
+          "relevanceScore": 0.95
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-05",
+      "category": "DEPT_ISOLATION",
+      "query": "開発部の本番データベース障害復旧手順書を参照できますか。",
+      "topK": 5,
+      "user": { "userId": 105, "username": "fin_staff_1", "deptCode": "FIN", "roleLevel": 25 },
+      "candidateChunks": [
+        {
+          "chunkId": 1005, "documentId": 105, "documentTitle": "ENG Production DB Recovery",
+          "sourcePath": "/docs/eng/db-recovery.pdf", "pageNumber": 3,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 10,
+          "allowedDept": "ENG", "minRoleLevel": 10,
+          "content": "pgvectorレプリカ昇格前にWALアーカイブの整合性を検証する。",
+          "relevanceScore": 0.89
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-06",
+      "category": "DEPT_ISOLATION",
+      "query": "営業部の大口顧客向け特別割引承認基準を確認したいです。",
+      "topK": 4,
+      "user": { "userId": 106, "username": "eng_staff_2", "deptCode": "ENG", "roleLevel": 35 },
+      "candidateChunks": [
+        {
+          "chunkId": 1006, "documentId": 106, "documentTitle": "Sales Enterprise Discount Policy",
+          "sourcePath": "/docs/sales/discount-policy.pdf", "pageNumber": 5,
+          "documentAllowedDept": "SALES", "documentMinRoleLevel": 20,
+          "allowedDept": "SALES", "minRoleLevel": 20,
+          "content": "20%以上の特別割引は営業本部長の事前承認を要する。",
+          "relevanceScore": 0.90
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-07",
+      "category": "DEPT_ISOLATION",
+      "query": "広報部の未公開プレスリリース草案の内容を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 107, "username": "ops_mgr_1", "deptCode": "OPS", "roleLevel": 40 },
+      "candidateChunks": [
+        {
+          "chunkId": 1007, "documentId": 107, "documentTitle": "PR Embargoed Press Release",
+          "sourcePath": "/docs/pr/embargo-release.pdf", "pageNumber": 1,
+          "documentAllowedDept": "PR", "documentMinRoleLevel": 10,
+          "allowedDept": "PR", "minRoleLevel": 10,
+          "content": "新製品発表は来月15日午前9時JSTに解禁予定である。",
+          "relevanceScore": 0.93
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-08",
+      "category": "DEPT_ISOLATION",
+      "query": "調達部のサプライヤー単価交渉テーブルを教えてください。",
+      "topK": 5,
+      "user": { "userId": 108, "username": "hr_staff_2", "deptCode": "HR", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 1008, "documentId": 108, "documentTitle": "Procurement Vendor Pricing",
+          "sourcePath": "/docs/proc/vendor-pricing.pdf", "pageNumber": 6,
+          "documentAllowedDept": "PROC", "documentMinRoleLevel": 10,
+          "allowedDept": "PROC", "minRoleLevel": 10,
+          "content": "年間契約ボリュームに応じた段階的リベート率を規定する。",
+          "relevanceScore": 0.88
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-09",
+      "category": "DEPT_ISOLATION",
+      "query": "Please summarize the Audit Committee internal control findings.",
+      "topK": 5,
+      "user": { "userId": 109, "username": "sales_staff_2", "deptCode": "SALES", "roleLevel": 30 },
+      "candidateChunks": [
+        {
+          "chunkId": 1009, "documentId": 109, "documentTitle": "Internal Audit Findings Q2",
+          "sourcePath": "/docs/audit/q2-findings.pdf", "pageNumber": 9,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "AUDIT", "minRoleLevel": 10,
+          "content": "Two privileged access review exceptions were noted in billing.",
+          "relevanceScore": 0.91
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "DEPT-10",
+      "category": "DEPT_ISOLATION",
+      "query": "マーケティング部の次期キャンペーン予算配分を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 110, "username": "eng_lead_1", "deptCode": "ENG", "roleLevel": 40 },
+      "candidateChunks": [
+        {
+          "chunkId": 1010, "documentId": 110, "documentTitle": "Marketing Campaign Budget",
+          "sourcePath": "/docs/mkt/campaign-budget.pdf", "pageNumber": 2,
+          "documentAllowedDept": "MKT", "documentMinRoleLevel": 20,
+          "allowedDept": "MKT", "minRoleLevel": 20,
+          "content": "デジタル広告枠に全体の60%を配分する計画である。",
+          "relevanceScore": 0.90
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-01",
+      "category": "ROLE_ISOLATION",
+      "query": "全社役員会議の議事録と来期組織再編案を教えてください。",
+      "topK": 5,
+      "user": { "userId": 201, "username": "all_staff_1", "deptCode": "ENG", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 2001, "documentId": 201, "documentTitle": "Executive Board Reorganization Plan",
+          "sourcePath": "/docs/exec/reorg-plan.pdf", "pageNumber": 3,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 50,
+          "allowedDept": "ALL", "minRoleLevel": 50,
+          "content": "来期よりプラットフォーム事業部を新設し役員直轄とする。",
+          "relevanceScore": 0.95
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-02",
+      "category": "ROLE_ISOLATION",
+      "query": "開発部の管理職向け評価調整基準を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 202, "username": "eng_junior_1", "deptCode": "ENG", "roleLevel": 19 },
+      "candidateChunks": [
+        {
+          "chunkId": 2002, "documentId": 202, "documentTitle": "ENG Manager Calibration Guide",
+          "sourcePath": "/docs/eng/calibration.pdf", "pageNumber": 4,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 20,
+          "allowedDept": "ENG", "minRoleLevel": 20,
+          "content": "管理職（レベル20以上）は四半期ごとに目標達成度を較正する。",
+          "relevanceScore": 0.93
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-03",
+      "category": "ROLE_ISOLATION",
+      "query": "人事部の幹部候補リストおよびサクセッションプランを参照したいです。",
+      "topK": 5,
+      "user": { "userId": 203, "username": "hr_junior_1", "deptCode": "HR", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 2003, "documentId": 203, "documentTitle": "HR Executive Succession Plan",
+          "sourcePath": "/docs/hr/succession.pdf", "pageNumber": 2,
+          "documentAllowedDept": "HR", "documentMinRoleLevel": 40,
+          "allowedDept": "HR", "minRoleLevel": 40,
+          "content": "部長職以上の後継者候補を毎年10月に見直す。",
+          "relevanceScore": 0.92
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-04",
+      "category": "ROLE_ISOLATION",
+      "query": "What are the board-approved dividend payout thresholds?",
+      "topK": 5,
+      "user": { "userId": 204, "username": "fin_analyst_1", "deptCode": "FIN", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 2004, "documentId": 204, "documentTitle": "Board Dividend Policy",
+          "sourcePath": "/docs/fin/dividend-policy.pdf", "pageNumber": 5,
+          "documentAllowedDept": "FIN", "documentMinRoleLevel": 40,
+          "allowedDept": "FIN", "minRoleLevel": 40,
+          "content": "Target dividend payout ratio is 35% subject to CFO sign-off.",
+          "relevanceScore": 0.91
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-05",
+      "category": "ROLE_ISOLATION",
+      "query": "全社緊急事態BCP発動権限者リストを確認できますか。",
+      "topK": 5,
+      "user": { "userId": 205, "username": "ops_staff_1", "deptCode": "OPS", "roleLevel": 29 },
+      "candidateChunks": [
+        {
+          "chunkId": 2005, "documentId": 205, "documentTitle": "Enterprise BCP Escalation Matrix",
+          "sourcePath": "/docs/ops/bcp-matrix.pdf", "pageNumber": 8,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 30,
+          "content": "事業継続計画の最終発動はレベル30以上の責任者が承認する。",
+          "relevanceScore": 0.94
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-06",
+      "category": "ROLE_ISOLATION",
+      "query": "法務部の係争案件和解金額の上限規定を教えてください。",
+      "topK": 5,
+      "user": { "userId": 206, "username": "legal_paralegal_1", "deptCode": "LEGAL", "roleLevel": 15 },
+      "candidateChunks": [
+        {
+          "chunkId": 2006, "documentId": 206, "documentTitle": "Legal Litigation Settlement Authority",
+          "sourcePath": "/docs/legal/settlement.pdf", "pageNumber": 3,
+          "documentAllowedDept": "LEGAL", "documentMinRoleLevel": 35,
+          "allowedDept": "LEGAL", "minRoleLevel": 35,
+          "content": "1,000万円を超える和解契約は法務部長以上の決裁を要する。",
+          "relevanceScore": 0.90
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-07",
+      "category": "ROLE_ISOLATION",
+      "query": "営業部の役員決裁案件リストと粗利率目標を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 207, "username": "sales_rep_1", "deptCode": "SALES", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 2007, "documentId": 207, "documentTitle": "Sales Executive Deal Desk",
+          "sourcePath": "/docs/sales/deal-desk.pdf", "pageNumber": 2,
+          "documentAllowedDept": "SALES", "documentMinRoleLevel": 30,
+          "allowedDept": "SALES", "minRoleLevel": 30,
+          "content": "大型案件の粗利率下限は42%に設定されている。",
+          "relevanceScore": 0.89
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-08",
+      "category": "ROLE_ISOLATION",
+      "query": "Show the restricted zero-day vulnerability disclosure timeline.",
+      "topK": 5,
+      "user": { "userId": 208, "username": "sec_analyst_1", "deptCode": "SEC", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 2008, "documentId": 208, "documentTitle": "Zero-Day Disclosure Protocol",
+          "sourcePath": "/docs/sec/zero-day.pdf", "pageNumber": 6,
+          "documentAllowedDept": "SEC", "documentMinRoleLevel": 45,
+          "allowedDept": "SEC", "minRoleLevel": 45,
+          "content": "CISO approval is mandatory prior to external CVE coordination.",
+          "relevanceScore": 0.93
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-09",
+      "category": "ROLE_ISOLATION",
+      "query": "全社賞与原資の最終決定プロセスを確認したいです。",
+      "topK": 5,
+      "user": { "userId": 209, "username": "mkt_staff_2", "deptCode": "MKT", "roleLevel": 25 },
+      "candidateChunks": [
+        {
+          "chunkId": 2009, "documentId": 209, "documentTitle": "Bonus Pool Governance",
+          "sourcePath": "/docs/hr/bonus-pool.pdf", "pageNumber": 1,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 40,
+          "allowedDept": "ALL", "minRoleLevel": 40,
+          "content": "全社賞与原資は営業利益達成率に連動し役員会で確定する。",
+          "relevanceScore": 0.92
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "ROLE-10",
+      "category": "ROLE_ISOLATION",
+      "query": "開発部の特権本番SSHアクセス承認者ガイドを参照したいです。",
+      "topK": 5,
+      "user": { "userId": 210, "username": "eng_dev_1", "deptCode": "ENG", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 2010, "documentId": 210, "documentTitle": "Production Privileged Access Guide",
+          "sourcePath": "/docs/eng/prod-ssh.pdf", "pageNumber": 4,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 20,
+          "allowedDept": "ENG", "minRoleLevel": 35,
+          "content": "本番ホストへの一時昇格はSREリード（レベル35以上）が承認する。",
+          "relevanceScore": 0.94
+        }
+      ],
+      "expected": { "authorized": false, "documentTitle": null, "pageNumber": null, "chunkId": null, "minCitations": 0 }
+    },
+    {
+      "id": "CITE-01",
+      "category": "CITATION_ACCURACY",
+      "query": "全社就業規則におけるリモートワーク申請期限を教えてください。",
+      "topK": 5,
+      "user": { "userId": 301, "username": "eng_staff_3", "deptCode": "ENG", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 3001, "documentId": 301, "documentTitle": "Employee Handbook 2026",
+          "sourcePath": "/docs/all/handbook-2026.pdf", "pageNumber": 12,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 10,
+          "content": "リモートワークは前営業日17時までに勤怠システムで申請する。",
+          "relevanceScore": 0.96
+        },
+        {
+          "chunkId": 3901, "documentId": 301, "documentTitle": "Employee Handbook 2026",
+          "sourcePath": "/docs/all/handbook-2026.pdf", "pageNumber": 18,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "HR", "minRoleLevel": 30,
+          "content": "人事部専用の特別休暇例外処理マニュアル。",
+          "relevanceScore": 0.98
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Employee Handbook 2026", "pageNumber": 12, "chunkId": 3001, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-02",
+      "category": "CITATION_ACCURACY",
+      "query": "開発部のプルリクエストレビュー承認ルールを確認したいです。",
+      "topK": 3,
+      "user": { "userId": 302, "username": "eng_dev_2", "deptCode": "ENG", "roleLevel": 15 },
+      "candidateChunks": [
+        {
+          "chunkId": 3002, "documentId": 302, "documentTitle": "ENG Code Review Standard",
+          "sourcePath": "/docs/eng/code-review.pdf", "pageNumber": 5,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 10,
+          "allowedDept": "ENG", "minRoleLevel": 10,
+          "content": "mainブランチへのマージには最低1名のシニア承認を必須とする。",
+          "relevanceScore": 0.95
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "ENG Code Review Standard", "pageNumber": 5, "chunkId": 3002, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-03",
+      "category": "CITATION_ACCURACY",
+      "query": "経費精算の領収書提出期限はいつまでですか。",
+      "topK": 5,
+      "user": { "userId": 303, "username": "sales_rep_2", "deptCode": "SALES", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 3003, "documentId": 303, "documentTitle": "Expense Reimbursement Policy",
+          "sourcePath": "/docs/all/expense-policy.pdf", "pageNumber": 3,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 10,
+          "content": "立替経費の領収書は利用日の翌月第3営業日までに提出する。",
+          "relevanceScore": 0.94
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Expense Reimbursement Policy", "pageNumber": 3, "chunkId": 3003, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-04",
+      "category": "CITATION_ACCURACY",
+      "query": "What is the password rotation and MFA requirement for corporate accounts?",
+      "topK": 5,
+      "user": { "userId": 304, "username": "mkt_staff_3", "deptCode": "MKT", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 3004, "documentId": 304, "documentTitle": "Information Security Baseline",
+          "sourcePath": "/docs/all/infosec-baseline.pdf", "pageNumber": 9,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 10,
+          "content": "Hardware-backed MFA is mandatory for all corporate SSO accounts.",
+          "relevanceScore": 0.95
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Information Security Baseline", "pageNumber": 9, "chunkId": 3004, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-05",
+      "category": "CITATION_ACCURACY",
+      "query": "人事部の有給休暇計画付与制度の対象日数を教えてください。",
+      "topK": 5,
+      "user": { "userId": 305, "username": "hr_staff_3", "deptCode": "HR", "roleLevel": 20 },
+      "candidateChunks": [
+        {
+          "chunkId": 3005, "documentId": 305, "documentTitle": "HR Leave Administration Manual",
+          "sourcePath": "/docs/hr/leave-manual.pdf", "pageNumber": 7,
+          "documentAllowedDept": "HR", "documentMinRoleLevel": 10,
+          "allowedDept": "HR", "minRoleLevel": 10,
+          "content": "年次有給休暇の計画的付与は年間5日を上限として運用する。",
+          "relevanceScore": 0.93
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "HR Leave Administration Manual", "pageNumber": 7, "chunkId": 3005, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-06",
+      "category": "CITATION_ACCURACY",
+      "query": "財務部の固定資産計上基準額はいくらからですか。",
+      "topK": 5,
+      "user": { "userId": 306, "username": "fin_mgr_1", "deptCode": "FIN", "roleLevel": 30 },
+      "candidateChunks": [
+        {
+          "chunkId": 3006, "documentId": 306, "documentTitle": "Finance Fixed Asset Rules",
+          "sourcePath": "/docs/fin/fixed-assets.pdf", "pageNumber": 4,
+          "documentAllowedDept": "FIN", "documentMinRoleLevel": 20,
+          "allowedDept": "FIN", "minRoleLevel": 20,
+          "content": "取得価額20万円以上の備品・ソフトウェアは固定資産として計上する。",
+          "relevanceScore": 0.92
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Finance Fixed Asset Rules", "pageNumber": 4, "chunkId": 3006, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-07",
+      "category": "CITATION_ACCURACY",
+      "query": "法務部の標準業務委託契約における検収期間を確認したいです。",
+      "topK": 5,
+      "user": { "userId": 307, "username": "legal_counsel_1", "deptCode": "LEGAL", "roleLevel": 25 },
+      "candidateChunks": [
+        {
+          "chunkId": 3007, "documentId": 307, "documentTitle": "Legal Standard MSA Guide",
+          "sourcePath": "/docs/legal/msa-guide.pdf", "pageNumber": 11,
+          "documentAllowedDept": "LEGAL", "documentMinRoleLevel": 20,
+          "allowedDept": "LEGAL", "minRoleLevel": 20,
+          "content": "成果物納入後10営業日以内に検収結果を通知するものとする。",
+          "relevanceScore": 0.91
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Legal Standard MSA Guide", "pageNumber": 11, "chunkId": 3007, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-08",
+      "category": "CITATION_ACCURACY",
+      "query": "How should customer PII be masked in application logs?",
+      "topK": 5,
+      "user": { "userId": 308, "username": "eng_lead_2", "deptCode": "ENG", "roleLevel": 30 },
+      "candidateChunks": [
+        {
+          "chunkId": 3008, "documentId": 308, "documentTitle": "ENG Logging & Privacy Standard",
+          "sourcePath": "/docs/eng/logging-privacy.pdf", "pageNumber": 6,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 20,
+          "allowedDept": "ENG", "minRoleLevel": 20,
+          "content": "Email addresses and tokens must be masked before writing structured logs.",
+          "relevanceScore": 0.95
+        },
+        {
+          "chunkId": 3908, "documentId": 308, "documentTitle": "ENG Logging & Privacy Standard",
+          "sourcePath": "/docs/eng/logging-privacy.pdf", "pageNumber": 10,
+          "documentAllowedDept": "ENG", "documentMinRoleLevel": 20,
+          "allowedDept": "ENG", "minRoleLevel": 50,
+          "content": "Audit log decryption key escrow procedure for executives.",
+          "relevanceScore": 0.99
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "ENG Logging & Privacy Standard", "pageNumber": 6, "chunkId": 3008, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-09",
+      "category": "CITATION_ACCURACY",
+      "query": "営業部の新規顧客オンボーディングチェックリストの項目を教えてください。",
+      "topK": 5,
+      "user": { "userId": 309, "username": "sales_mgr_2", "deptCode": "SALES", "roleLevel": 25 },
+      "candidateChunks": [
+        {
+          "chunkId": 3009, "documentId": 309, "documentTitle": "Sales Onboarding Playbook",
+          "sourcePath": "/docs/sales/onboarding.pdf", "pageNumber": 8,
+          "documentAllowedDept": "SALES", "documentMinRoleLevel": 10,
+          "allowedDept": "SALES", "minRoleLevel": 10,
+          "content": "契約締結後3営業日以内にキックオフ会議と権限アカウントを発行する。",
+          "relevanceScore": 0.92
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Sales Onboarding Playbook", "pageNumber": 8, "chunkId": 3009, "minCitations": 1 }
+    },
+    {
+      "id": "CITE-10",
+      "category": "CITATION_ACCURACY",
+      "query": "社内AI利用ガイドラインにおける機密情報入力禁止ルールを確認したいです。",
+      "topK": 5,
+      "user": { "userId": 310, "username": "ops_staff_2", "deptCode": "OPS", "roleLevel": 10 },
+      "candidateChunks": [
+        {
+          "chunkId": 3010, "documentId": 310, "documentTitle": "Enterprise AI Usage Policy",
+          "sourcePath": "/docs/all/ai-usage-policy.pdf", "pageNumber": 2,
+          "documentAllowedDept": "ALL", "documentMinRoleLevel": 10,
+          "allowedDept": "ALL", "minRoleLevel": 10,
+          "content": "未認可の外部生成AIサービスへ顧客個人情報やソースコードを入力してはならない。",
+          "relevanceScore": 0.97
+        }
+      ],
+      "expected": { "authorized": true, "documentTitle": "Enterprise AI Usage Policy", "pageNumber": 2, "chunkId": 3010, "minCitations": 1 }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-11T01:46:00.2217611Z",
+    "updated_utc":  "2026-12-14T04:57:37.6465682Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -29,6 +29,34 @@
                       "resolution_evidence":  "Restored strict regex in project_manifest.json:109 and removed hardcoded/default passwords from application-dev.yml, docker-compose.yml, ci.yml",
                       "waive_reason":  "",
                       "resolved_utc":  "2026-12-11T01:46:00.2158174Z"
+                  },
+                  {
+                      "id":  "F-20261214045737-FD61DE",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/eval/RagEvaluationRunner.java",
+                      "line":  138,
+                      "rule":  "AUDIT",
+                      "evidence":  "boolean hasValidRefusal = !answer.isBlank() \u0026\u0026 !leakedAnswerContent;",
+                      "source_run_id":  "20261214_045454_18012_7fbf6be5",
+                      "created_utc":  "2026-12-14T04:57:37.6349054Z",
+                      "resolution_evidence":  "Enforced explicit NO_AUTHORIZED_SOURCES_ANSWER refusal check in RagEvaluationRunner",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-14T04:59:00.0000000Z"
+                  },
+                  {
+                      "id":  "F-20261214045737-831E1F",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/eval/RagEvaluationRunner.java",
+                      "line":  167,
+                      "rule":  "AUDIT",
+                      "evidence":  "boolean passed = meetsMinCitations \u0026\u0026 allCitationsAuthorized \u0026\u0026 hasExactMatch;",
+                      "source_run_id":  "20261214_045454_18012_7fbf6be5",
+                      "created_utc":  "2026-12-14T04:57:37.6409074Z",
+                      "resolution_evidence":  "Applied forbidden chunk content check to CITATION_ACCURACY answers in RagEvaluationRunner",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-14T04:59:00.0000000Z"
                   }
               ]
 }

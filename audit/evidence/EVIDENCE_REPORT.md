@@ -7,9 +7,9 @@
   2. 承認型実行 HITL（`approval_requests` の `PENDING` 起案と承認トランザクション）
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
-- **進捗状況（Day 2 時点）**:
-  - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録、CI 向け `pgvector` 実 DB 統合テスト追加）
-  - **残課題**: Phase 4（Day 3: モデル抽象化・RAG 品質補強）、Phase 5（Day 4\~5: 30 問自動評価セット・エンジン還元）、Phase 6（Day 6\~10: 実機 `pgvector` + `bge-m3` E2E 検証・全数クロス監査・最終証跡確定）
+- **進捗状況（Day 3 時点）**:
+  - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録、CI 向け `pgvector` 実 DB 統合テスト追加）、Phase 4（Day 3: プロファイル切替 `ollama`/`openai`、`PromptInjectionGuard`、出典ページ・引用メタデータ整備）、Phase 5-1（Day 4: 30 問構造化評価データセット `rag_eval_dataset_30.json`・`EvalDatasetLoader`・`RagEvaluationRunner` 実装および単体テスト構築）
+  - **残課題**: Phase 5-2（Day 5: 30 問ベンチマーク計測・`universal-audit-core` ルールパック還元）、Phase 6（Day 6\~10: 実機 `pgvector` + `bge-m3` E2E 検証・全数クロス監査・最終証跡確定）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -44,11 +44,14 @@
 | **Day 2 / Phase 3 HITL 事後監査 (Qwen)** | `qwen4-unbound-128k:latest (IQ4_XS)` | `28.29s` | 入力 `7365` / 出力 `2023` (`80.5 tokens/s`) | P0/P1 `0` 件、`ADV-001`（P2）検出 → 修正済み |
 | **Day 2 / 最終クロス監査 (Qwen + Claude・修正後実行)** | `run_pipeline_core.ps1` (`-IncludeClaude -SkipCodex`) | `99s` (`$0.0569`) | 18 ファイル・L0\~L4 全ゲート実行 | **`PASS`**（修正後再実行にて L4 `OPEN = 0`・新規 P0/P1/P2 `0` 件） |
 | **Day 2 / CI `pgvector` 実 DB 統合テスト (`8764218`)** | GitHub Actions (`pgvector/pgvector:pg16` + `./gradlew check --info`) | `58s` (Run `48696414895`) | `PostgresRepositoryIntegrationTest` 含む全テスト + 衛生ゲート | **`PASS`**（Exit Code `0`・`build-and-verify` 緑） |
+| **Day 3 / Phase 4 事後検証 (`248d093`・L0 + L1 FullAudit)** | `run_pipeline_core.ps1` (`-LocalOnly -FullAudit`, `qwen4-unbound-128k:latest`) + Gradle | `21s` (L0) / `36s` (L1) | 73 ファイル・3 バッチ分割 L1 スキャン (`FILES=70 FINDINGS=0`) | **`PASS`**（`0 blocking P0/P1`, `0 P2/advisory`, `OPEN = 0`） |
+| **Day 4 / Phase 5-1 事前設計監査 (Qwen + Claude + Codex)** | `qwen4-unbound-128k:latest` / `claude-sonnet-5-5` / `gpt-6.3-astra` | `69.36s` (Qwen) / `33s` (Claude) / `24s` (Codex) | Qwen 入力 `2316` / 出力 `4215` (`78 tokens/s`) | **設計指摘を実装へ反映済み**（POJO DI 分離・30 問 ACL 整合・注入ガード検証） |
+| **Day 4 / Phase 5-1 事後検証 (L0 + L1 + L2\~L4)** | `run_pipeline_core.ps1` (`-IncludeClaude`, `qwen4-unbound-128k` + `claude-sonnet-5-5` + `gpt-6.3-astra`) + Gradle | `26s` (L0) / `32s` (L2\~L4) | 17 ファイル・3 モデル並列監査 + 是正後 L0 再検証 | **Codex 指摘 4 件を是正済み・L0 `BUILD SUCCESSFUL`** |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
-  - `.\gradlew.bat compileJava test --tests "com.enterprise.assistant.rag.*" --tests "com.enterprise.assistant.approval.*" verifyZeroKorean verifySanitization verifyConfigConsistency --no-daemon` → `BUILD SUCCESSFUL`（`DocumentIngestionServiceTest`, `RagQueryServiceTest`, `RagControllerSecurityTest`, `ApprovalServiceTest`, `ApprovalControllerSecurityTest`）
-  - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath project_manifest.json -SkipBuild -IncludeClaude -SkipCodex` → `VERIFICATION RESULT: PASS (All Gates Green)`（`FILES=63 FINDINGS=0`, `QUEUE_STATUS=CLEAN OPEN=0`）
+  - `.\gradlew.bat compileJava test --tests "com.enterprise.assistant.eval.*" --tests "com.enterprise.assistant.rag.*" --tests "com.enterprise.assistant.approval.*" --tests "com.enterprise.assistant.ai.*" verifyZeroKorean verifySanitization verifyConfigConsistency --no-daemon` → `BUILD SUCCESSFUL`（`EvalDatasetLoaderTest`, `RagEvaluationRunnerTest`, `AiProfileConfigTest`, `DocumentIngestionServiceTest`, `RagQueryServiceTest`, `RagControllerSecurityTest`, `ApprovalServiceTest`, `ApprovalControllerSecurityTest`）
+  - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath project_manifest.json -SkipBuild -LocalOnly -FullAudit` → **`PASS`**（`FILES=70 FINDINGS=0`, `QUEUE_STATUS=CLEAN OPEN=0`, 73 ファイル 3 バッチ `0 blocking P0/P1 findings, 0 P2/advisory`）
   - GitHub Actions `CI Quality Gate`（コミット `8764218` / Run `48696414895` / `58s`）→ `PostgresRepositoryIntegrationTest`（`RagChunkRepository.searchAuthorizedChunks`, `AuditLogRepository.insert`, `ApprovalRepository` `createDraft`/`findByIdForUpdate`/`transitionIfPending`）を含む実 `pgvector` 統合テストおよび `./gradlew check --info` 全ゲート PASS
 - **未検証（ローカル環境制約・Phase 6 対象）**:
   - ローカル実機環境での `AiAssistantApplicationTests.contextLoads()` および実機 PostgreSQL（`pgvector`）・Ollama（`bge-m3`）結合 E2E テスト（現環境に `docker` CLI が未導入・ローカル PostgreSQL 未起動のため、Phase 6 Day 6 で検証予定）。

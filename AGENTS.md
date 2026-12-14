@@ -48,8 +48,8 @@ flowchart LR
 |:---:|:---:|---|---|
 | **Day 1** | **完了** | Phase 0-2: 基盤・認証RBAC・監査基盤 | Spring Boot 4.2 + `pgvector` スキーマ、OpenAI互換AIクライアント、`AssistantUserPrincipal` RBAC事前フィルタ、`audit_logs` 全件・失敗経路記録、クロス監査是正 |
 | **Day 2** | **完了** | Phase 1 堅牢化 & Phase 3: HITL 承認ワークフロー | `approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、作成者・承認者分離、二重承認防止、L0~L4 クロス監査 PASS |
-| **Day 3** | **予定** | Phase 4: モデル抽象化・RAG品質補強 | プロファイル切替、プロンプトインジェクション対策、出典ページ・引用メタデータ整備 |
-| **Day 4** | **予定** | Phase 5-1: 30問評価セット & ランナー構築 | 部署遮断・役職遮断・出典精度データセット作成、自動評価ランナー実装 |
+| **Day 3** | **完了** | Phase 4: モデル抽象化・RAG品質補強 | プロファイル切替（`ollama`/`openai`）、プロンプトインジェクション対策（`PromptInjectionGuard`）、出典ページ・引用メタデータ整備、L0/L1 PASS |
+| **Day 4** | **完了** | Phase 5-1: 30問評価セット & ランナー構築 | 部署遮断10問・役職遮断10問・出典精度10問の構造化データセット（`rag_eval_dataset_30.json`）、`EvalDatasetLoader` / `RagEvaluationRunner`、事前・事後 L0\~L4 クロス監査是正済み |
 | **Day 5** | **予定** | Phase 5-2: 自動評価計測 & エンジン還元 | 30問ベンチマーク実行、`universal-audit-core` AI/RAGルールパック追加 |
 | **Day 6** | **予定** | Phase 6-1: 実機 `pgvector` + `bge-m3` E2E | ローカル実機DB・Ollama疎通、`contextLoads`・実機E2Eテスト |
 | **Day 7** | **予定** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 例外・同時実行テスト拡充、`./gradlew check` 全体収束 |
