@@ -26,7 +26,7 @@
 - **L3: 実証引用・失敗テスト再現（Proof-First）**:
   - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
 - **L4: Fail-Closed判定および監査台帳保存**:
-  - 未解決のP0/P1欠陥が残存する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `audit/evidence/EVIDENCE_REPORT.md` に記録する。
+  - 未解決のP0/P1欠陥が残存する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `docs/EVIDENCE_REPORT.md` に記録する。
 
 ---
 
@@ -42,7 +42,7 @@ flowchart LR
 
 ---
 
-## 3. 10日間スプリントロードマップ（`docs/PROJECT_PLAN.md` 連動）
+## 3. 段階的拡張ロードマップ（v1.0 → v1.2 / 20日スプリント、`docs/PROJECT_PLAN.md` 連動）
 
 | 日次 | 状態 | フェーズ / 実装対象 | 主な成果物・検証内容 |
 |:---:|:---:|---|---|
@@ -55,4 +55,10 @@ flowchart LR
 | **Day 7** | **予定** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 例外・同時実行テスト拡充、`./gradlew check` 全体収束 |
 | **Day 8** | **予定** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex + Claude 並列監査、`finding_queue.json` 登録 |
 | **Day 9** | **予定** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
-| **Day 10** | **予定** | Phase 6-5: 最終証跡確定 & リリース締め | `EVIDENCE_REPORT.md` 最終化、4大整合性検証・最終ゲートPASS |
+| **Day 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・最終ゲートPASS |
+| **Day 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
+| **Day 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行防止 |
+| **Day 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、L0/L1/L2監査・是正 |
+| **Day 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面 |
+| **Day 18** | **予定** | Phase 8-2 (v1.2): 拡張評価セット計測 | RAG RBAC + Tool IDOR遮断・誤呼出検証の拡張評価実行・定量計測 |
+| **Day 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（必要時 `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |

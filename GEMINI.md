@@ -29,13 +29,13 @@
 3. `git commit` および `git push` は日本語原文・韓国語対訳の事前提示後、ユーザーの明示的なコミット指示を確認してから実行する。
 
 ## 5. 多言語ガバナンスおよびZero-Korean・サニタイズゲート
-GitHub公開成果物（`src/`, `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/`, `prompts/`, `docs/`, `audit/evidence/EVIDENCE_REPORT.md`）はビジネス日本語（JA）または標準英語を正本とする。韓国語作業メモ・確認本は `*_KO*` 命名でローカル隔離し、`.gitignore` により追跡対象から除外する。ローカルユーザー名・絶対パス・プライベートIPの混入を禁止する。
+GitHub公開成果物（`src/`, `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/`, `prompts/`, `docs/`）はビジネス日本語（JA）または標準英語を正本とする。韓国語作業メモ・確認本は `*_KO*` 命名でローカル隔離し、`.gitignore` により追跡対象から除外する。ローカルユーザー名・絶対パス・プライベートIPの混入を禁止する。
 
 ## 6. 客観的エビデンス主義および誇張表現の排除
 工学的に検証されていない絶対的保証や誇張表現を排除する。記述は実測メトリクス、JUnitテスト結果、ソース行番号等の物理的証拠のみに基づく。
 
 ## 7. 事前検証および日次1-Shot同期
-コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。日次締め時は `docs/PROJECT_PLAN.md` と `audit/evidence/EVIDENCE_REPORT.md`・`audit/evidence/EVIDENCE_REPORT_DETAILED.md`（および各 `*_KO.md` 対照本）を単一バッチで同期し、`docs/daily_audit_temp.log` を整理する。
+コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。日次締め時は `docs/PROJECT_PLAN.md` と `docs/EVIDENCE_REPORT.md`・`docs/EVIDENCE_REPORT_DETAILED.md`（および各 `*_KO.md` 対照本）を単一バッチで同期し、`docs/daily_audit_temp.log` を整理する。
 
 ## 8. インラインPowerShell実行制限 (INCIDENT-62)
 複数行や変数展開を伴うPowerShell処理は `scratch/` 配下にUTF-8スクリプト（`.ps1`）を作成し、`$ErrorActionPreference = 'Stop'` および UTF-8 宣言を付与して実行する。
