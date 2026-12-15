@@ -91,4 +91,26 @@ class RagControllerSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
+
+    @Test
+    void queryLengthBoundaryAccepts2000MultibyteCharsAndRejects2001() throws Exception {
+        var principal = new AssistantUserPrincipal(14L, "reader", encoder.encode("password"), "SALES", 10, "READER");
+        when(accounts.findByUsername("reader")).thenReturn(Optional.of(principal));
+
+        String maxAllowed = "あ".repeat(2000);
+        var maxRequest = new RagQueryRequest(maxAllowed, 2);
+        when(service.query(maxRequest, principal)).thenReturn(new RagQueryResponse("OK", List.of()));
+
+        mvc.perform(post("/api/rag/query").with(httpBasic("reader", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"" + maxAllowed + "\",\"topK\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value("OK"));
+
+        String tooLong = "a".repeat(2001);
+        mvc.perform(post("/api/rag/query").with(httpBasic("reader", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"" + tooLong + "\",\"topK\":2}"))
+                .andExpect(status().isBadRequest());
+    }
 }

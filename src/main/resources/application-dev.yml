@@ -5,3 +5,6 @@ spring:
 app:
   ai:
     api-key: ${AI_API_KEY:ollama}
+  dev-seed:
+    enabled: ${DEV_SEED_ENABLED:false}
+    password: ${DEV_SEED_PASSWORD:}
