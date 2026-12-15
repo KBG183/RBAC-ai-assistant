@@ -178,6 +178,20 @@ tasks.register('verifyConfigConsistency') {
 				}
 			}
 		}
+
+		// Guard against stale LIVE_E2E= env var references in primary docs (actual gate is RUN_LIVE_E2E)
+		def staleLiveE2e = ~/(?<![A-Z0-9_])LIVE_E2E\s*=/
+		['README.md', 'docs/EVIDENCE_REPORT.md', 'docs/EVIDENCE_REPORT_DETAILED.md'].each { docPath ->
+			def docFile = file(docPath)
+			if (docFile.exists()) {
+				def lines = docFile.readLines('UTF-8')
+				for (int i = 0; i < lines.size(); i++) {
+					if (lines[i] =~ staleLiveE2e) {
+						throw new GradleException("Config consistency failed: stale env var 'LIVE_E2E=' in ${docPath}:L${i + 1} (use 'RUN_LIVE_E2E=').")
+					}
+				}
+			}
+		}
 	}
 }
 

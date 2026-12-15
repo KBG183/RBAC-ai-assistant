@@ -8,6 +8,11 @@
 3. **ローカル監査モデル**:
    - メインモデル: `qwen4-unbound-128k:latest`（`qa-profile.json` `models.qwen_model` 準拠、リモートGPU環境）
    - 最上位規約: `GEMINI.md` を最上位SSOTとし、本規約はその施行細則として機能する。
+4. **プロジェクト固有設定（グローバル規則からの上書き）**:
+   - Codexモデル: `gpt-6.3-astra`（`qa-profile.json` `models.codex_default_model` 準拠。グローバル既定 `gpt-6.2-sol` を上書き）。
+   - 外部AI呼出ラッパー: `tools/universal-audit-core/call_ai.ps1`（グローバル規則記載の `tools/scripts/call_codex.ps1` は本プロジェクトに存在しない）。
+   - Mode 2 受領書: `scratch/antigravity_review.json` はローカル生成物であり、`scratch/` は追跡対象外のためMode 2実行時のみ作成する。
+   - `git push` / 削除は `.agents/hooks` により直接実行が遮断されるため、`tools/universal-audit-core/git_push_and_watch.ps1` / `move_to_recycle_bin.ps1` を使用する。
 
 ---
 
@@ -15,18 +20,18 @@
 単一障害点および自己監査バイアスを排除するため、決定論的静的解析と多重AIによるFail-Closedパイプラインを `tools/universal-audit-core/run_pipeline_core.ps1` 経由で運用する：
 
 - **運用モード（Cross-Role Operation Modes）**:
-  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Claude + Codex`
+  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（Phase 3以降は `-IncludeClaude` 指定で `Claude` を追加）
   - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Claude + Antigravity`
 - **L0: 決定論的ゲート（`./gradlew check`）**:
   - コンパイル検証、JUnit 5単体/統合テスト、`verifyZeroKorean`、`verifySanitization` を実行。
 - **L1: 日常インナーループ（ローカル Qwen 単独）**:
   - 費用0円。`run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` または `audit_with_hermes.ps1` で反復実行。
-- **L2: マスターアウターゲート（Claude + Codex）**:
+- **L2: マスターアウターゲート（既定 `Qwen + Codex`、`-IncludeClaude` 指定時に `Claude` を追加）**:
   - Phase 3以降は `run_pipeline_core.ps1 -ManifestPath project_manifest.json -IncludeClaude` により `audit/finding_queue.json` と連動して1-Shot実行。
 - **L3: 実証引用・失敗テスト再現（Proof-First）**:
   - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
 - **L4: Fail-Closed判定および監査台帳保存**:
-  - 未解決のP0/P1欠陥が残存する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `docs/EVIDENCE_REPORT.md` に記録する。
+  - 未解決のP0/P1欠陥が残存する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `audit/finding_queue.json` に保存し、`docs/EVIDENCE_REPORT.md` に記録する。
 
 ---
 
@@ -35,7 +40,7 @@
 ```mermaid
 flowchart LR
     A["L0: Deterministic Gate<br>(./gradlew check)"] --> B["L1: Inner Loop<br>(Local Qwen)"]
-    B --> C["L2: Independent Parallel<br>(Qwen + Claude + Codex)"]
+    B --> C["L2: Independent Parallel<br>(Qwen + Codex, +Claude opt.)"]
     C --> D["L3: Proof-First Rebuttal<br>(JUnit 5 / Cross-Judge)"]
     D --> E["L4: Fail-Closed Gate<br>(Evidence & Ledger)"]
 ```

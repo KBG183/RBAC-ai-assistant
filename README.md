@@ -14,8 +14,9 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 3. **監査ログおよびモデル抽象化**:
    - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
    - OpenAI 互換インターフェース（`ChatClient` / `EmbeddingClient`、実装: `OpenAiCompatibleChatClient` / `OpenAiCompatibleEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
-4. **自動評価基盤（Phase 5 実装済み）**:
-   - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を検証する `rag_eval_dataset_30.json`、`RagEvaluationCli`、`EvalReportFormatter`、Gradle `runRagEval` タスクを実装済みです（Phase 6 で実機 `pgvector` + `bge-m3` E2E 検証を予定）。
+4. **自動評価および実機 E2E 基盤（Phase 5\~6-1 実装・検証済み）**:
+   - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を検証する `rag_eval_dataset_30.json`、`RagEvaluationCli`、`EvalReportFormatter`、Gradle `runRagEval` タスクを実装済みです。
+   - **実機 E2E 検証（Phase 6-1 完了）**: 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）による `LivePgvectorOllamaE2ETest`（`./gradlew liveE2eTest` / `RUN_LIVE_E2E=true`）を検証済みです（Phase 6-2 にて同時承認競合・全数クロス監査を実施予定）。
 
 ---
 
@@ -61,6 +62,8 @@ docker compose up -d
 # 3. 決定論的ゲート実行（コンパイル・テスト・Zero-Korean・サニタイズ検証）
 ./gradlew check
 ```
+
+> **補足（サブモジュール構成について）**: `.gitmodules` の `tools/universal-audit-core` はローカル品質監査用の非公開サブモジュールです。外部環境からクローンする場合、サブモジュールを取得しなくても `./gradlew check`、テスト実行およびアプリケーション起動に影響はありません。
 
 ---
 

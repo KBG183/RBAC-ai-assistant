@@ -1,13 +1,13 @@
-# プロジェクト4 詳細品質・セキュリティ証跡書（Day 1 ~ Day 5 全件詳細ログ）
+﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 6 全件詳細ログ）
 
 ## 1. 本詳細証跡書の構成と要約版との役割分担
 
-本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Day 1（2026-12-10）から Day 5（2026-12-14）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
+本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 6（2026-12-15）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
 
 要約版（高レベルな進捗概要・アーキテクチャ統制・主要メトリクス一覧）は [EVIDENCE_REPORT.md](EVIDENCE_REPORT.md) を参照されたい。本詳細証跡書は、各事象の完全な再現性・追跡可能性・監査証跡としての役割を担い、要約版で参照される根拠資料として機能する。
 
 **構成:**
-- §2: 日次別エラー・欠陥・原因・是正・検証詳細タイムライン（Day 1 ~ Day 5）
+- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 6）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 146 ランディレクトリ）
 - §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 21 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 24 件）
@@ -15,9 +15,9 @@
 
 ---
 
-## 2. 日次別（Day 1 ~ Day 5）エラー・欠陥・原因・是正・検証詳細タイムライン
+## 2. パート別（Part 1 ~ Part 6）エラー・欠陥・原因・是正・検証詳細タイムライン
 
-### Day 1（2026-12-10）: 基盤・認証RBAC・監査基盤（ADV-006, call_ai.ps1 sandbox, P1-1~P1-5, P2）
+### Part 1（2026-12-10）: 基盤・認証RBAC・監査基盤（ADV-006, call_ai.ps1 sandbox, P1-1~P1-5, P2）
 
 #### 事象 1-1: ADV-006 — DocumentIngestionService トランザクション境界違反
 
@@ -91,7 +91,7 @@
 
 ---
 
-### Day 2（2026-12-11）: Phase 1 堅牢化 & Phase 3 HITL 承認ワークフロー（ADV-001/002, サニタイズ, HITL 原子性, CI pgvector）
+### Part 2（2026-12-11）: Phase 1 堅牢化 & Phase 3 HITL 承認ワークフロー（ADV-001/002, サニタイズ, HITL 原子性, CI pgvector）
 
 #### 事象 2-1: ADV-001 — RagChunkRepository チャンク単位 ACL フィルタ欠落
 
@@ -145,7 +145,7 @@
 
 ---
 
-### Day 3（2026-12-14）: Phase 4 モデル抽象化・RAG品質補強（L0 + L1 FullAudit 73 ファイル）
+### Part 3（2026-12-14）: Phase 4 モデル抽象化・RAG品質補強（L0 + L1 FullAudit 73 ファイル）
 
 #### 事象 3-1: Phase 4 事後検証 — L0 + L1 FullAudit 73 ファイルスキャン
 
@@ -159,7 +159,7 @@
 
 ---
 
-### Day 4（2026-12-14）: Phase 5-1 30問評価セット & ランナー構築（事前・事後 3AI クロス監査 & Codex 指摘 4 件是正）
+### Part 4（2026-12-14）: Phase 5-1 30問評価セット & ランナー構築（事前・事後 3AI クロス監査 & Codex 指摘 4 件是正）
 
 #### 事象 4-1: Phase 5-1 事前設計監査 — 3 モデル並列
 
@@ -183,7 +183,7 @@
 
 #### 事象 4-3: Phase 5-1 関連 Finding Queue 項目（事前是正）
 
-Day 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳細は §4 参照）:
+Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳細は §4 参照）:
 
 - `F-20261214045737-FD61DE`（P1）: `RagEvaluationRunner.java:138` — `hasValidRefusal` 判定ロジック
 - `F-20261214045737-831E1F`（P1）: `RagEvaluationRunner.java:167` — `passed` 判定ロジック
@@ -209,7 +209,7 @@ Day 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳�
 
 ---
 
-### Day 5（2026-12-14）: Phase 5-2 評価CLI・汎用エンジン還元 & Medium 6件是正（8a34d59, c943a85, CI #49233205993 & #49233193100）
+### Part 5（2026-12-14）: Phase 5-2 評価CLI・汎用エンジン還元 & Medium 6件是正（8a34d59, c943a85, CI #49233205993 & #49233193100）
 
 #### 事象 5-1: 前提是正 — OpenAI 埋め込み次元不一致・検証範囲・call_ai.ps1（コミット ceed17e, d36954f）
 
@@ -306,6 +306,74 @@ Day 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳�
 - CI Quality Gate #49233205993（sha=`8a34d59`）→ **成功**（`58s`）、URL: https://github.com/KBG183/RBAC-ai-assistant/actions/runs/49233205993
 - Engine CI #49233193100（sha=`c943a85`）→ **成功**（pwsh `4m12s`, powershell `4m25s`）、URL: https://github.com/KBG183/universal-audit-core/actions/runs/49233193100
 
+### Part 6（Phase 6-1 補完・2026-12-15）: 外部検収指摘是正・共用エンジン堅牢化
+
+#### 事象 P6-1: `manage_finding_queue.ps1` — `Get-TargetFileSha256` 相対パス解決失敗 (High)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / 外部検収指摘 (`KBG183/universal-audit-core`) + 事前監査 Qwen (`qwen4-unbound-128k:latest`)・Codex (`gpt-6.3-astra`) + 事後監査 Qwen (`37.79s`, `5275` / `2732` tok, `77.3 tokens/s`) |
+| **エラー/所見** | `manage_finding_queue.ps1` (`Get-TargetFileSha256`) でデフォルトの相対パス `audit/finding_queue.json` を渡して `-Action Waive` または相対パス `Enqueue` を実行すると、`Split-Path -Parent` が空文字 `''` を返し、`Join-Path '' ...` でエラー終了 (`exit 1`) していた（パイプラインは絶対パスを渡していたため CI のみ通過）。 |
+| **根本原因** | PowerShell のセッション現在ディレクトリを考慮したパス正規化が欠如し、さらにリポジトリルート外パスやルート付きパスへの境界チェックがなかった。 |
+| **是正措置** | `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($QueueFilePath)` で正規化し、リポジトリルート包含チェック、ルート外/絶対パスの拒否、欠損ファイル時の空ハッシュ返却を実装（`manage_finding_queue.ps1:117-143`）。 |
+| **再発防止・改善策** | `tests/engine.Features.Tests.ps1` に相対パス `Waive` および `source_sha256` 変更時の自動再オープン検証テストを追加。 |
+| **検証証明** | 事後 Qwen 監査で `Get-TargetFileSha256` 欠陥 0 件確認。Pester `104/104 PASS`。 |
+
+#### 事象 P6-2: `pipeline_helpers.ps1` & `run_pipeline_core.ps1` — セキュリティパターン網羅不足および L2 重大度非分割 (Medium x2)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / 外部検収指摘 + 事前監査 Qwen (`55.95s`, `2772` / `3276` tok, `78.1 tokens/s`)・Codex (`gpt-6.3-astra`, `$0.044664`, 16 件) |
+| **エラー/所見** | (1) `pipeline_helpers.ps1:26` の `$securityRulePattern` に `ssrf`, `traversal`, `crypto`, `token`, `credential` 等が欠落し、セキュリティ `MEDIUM` が非遮断 (advisory) へ逸脱する恐れがあった。(2) `run_pipeline_core.ps1:1269-1271` で L2 が `FAIL`/`HOLD` 時に重大度を見ず一律遮断し、非セキュリティ `MEDIUM` のみで解消不能ループに陥る可能性があった。さらに事前監査で「`token` 部分一致による誤検知（`token-count` 等）」「`HOLD` の誤降格」「`FAIL` かつ有効指摘 0 件時の fail-open リスク」を検出。 |
+| **根本原因** | セキュリティ判定正規表現に単語境界がなく、L2 遮断判定ロジックが `run_pipeline_core.ps1` 内にインライン記述されて条件分岐が未整理だった。 |
+| **是正措置** | (1) `pipeline_helpers.ps1:24-55` で境界付き正規表現 `(?:^|[^a-z0-9])(...\|ssrf\|xxe\|traversal\|crypto\|token\|credential\|deserialization\|open[-_]?redirect\|cwe-\d+)(?:$\|[^a-z0-9])` に拡張。(2) `Test-L2ProviderVerdictBlocking` ヘルパーを抽出し、`HOLD` は常時遮断・`FAIL` かつ有効指摘 0 件は fail-closed 遮断・`FAIL` かつ非セキュリティ advisory のみ非遮断に統一。(3) `run_pipeline_core.ps1:1269` を同ヘルパー呼出へ置換。 |
+| **再発防止・改善策** | `tests/engine.Features.Tests.ps1` にセキュリティ vs 非セキュリティ `MEDIUM` 境界テストおよび `Test-L2ProviderVerdictBlocking` 単体テストを追加、`engine.Core.Tests.ps1:546-548` を更新。 |
+| **検証証明** | Pester `104/104 PASS`（`Tests Passed: 104, Failed: 0, Skipped: 0`）。 |
+
+#### 事象 P6-3: `universal-audit-core` — Zero-Korean 違反・README 記述漏れ・マニフェスト同期 (Medium x2)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / 外部検収指摘 + `verify_sanitization.ps1` + `check_engine_sync.ps1` |
+| **エラー/所見** | `call_claude_cli.ps1` と `verify_diff_regression.ps1` に韓国語コメント/出力計 10 行が残存。`tools/universal-audit-core/README.md:105` に条件付き `MEDIUM` advisory および `WAIVED` ハッシュ抑止仕様が未記載。 |
+| **根本原因** | 共用エンジン側 CI に Zero-Korean 機械ゲートがなく、文書同期チェックも手動依存だった。 |
+| **是正措置** | `call_claude_cli.ps1` および `verify_diff_regression.ps1` の 10 行を英語化、`README.md:105-106` に仕様追記、`check_engine_sync.ps1 -WriteManifest` で `.engine_manifest.sha256` 再同期。 |
+| **再発防止・改善策** | `.github/workflows/engine-ci.yml:29-47` に `Enforce Zero-Korean across engine scripts and docs` CI ステップを新設。 |
+| **検証証明** | `scratch/find_ko_engine.ps1` 0 件、`check_engine_sync.ps1 -ManifestOnly` → `STATE=SYNCED STALE=0 MODE=B FILES=37`、`verify_sanitization.ps1` → `FILES=59 FINDINGS=0`。 |
+
+#### 事象 P6-4: `RBAC-ai-assistant` — 文書 SSOT 不整合および `RUN_LIVE_E2E` 環境変数表記齟齬 (Medium x3)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / 外部検収指摘 + Gradle `verifyConfigConsistency` |
+| **エラー/所見** | (1) `README.md:18` が「Phase 6 E2E 予定」のままで `AGENTS.md:54` と矛盾。(2) `docs/EVIDENCE_REPORT_DETAILED.md §6` が `pgvector`/`bge-m3` を未検証のまま表記。(3) `docs/EVIDENCE_REPORT.md:67` が旧環境変数表記を記載し、実装コード（`build.gradle:48`, `LivePgvectorOllamaE2ETest.java:49`）の `RUN_LIVE_E2E` と不一致。 |
+| **根本原因** | Phase 6-1 完了後の文書更新が部分的に留まり、環境変数名のリネームを文書側で機械検証する仕組みがなかった。 |
+| **是正措置** | `README.md:18-20` を Phase 6-1 完了へ更新、`EVIDENCE_REPORT.md:67` を `RUN_LIVE_E2E=true` へ修正、`EVIDENCE_REPORT_DETAILED.md §6` を Phase 6-1 検証済み項目と Phase 6-2 以降へ分離（対応する `*_KO.md` も同時更新）。 |
+| **再発防止・改善策** | `build.gradle:181-194` の `verifyConfigConsistency` を拡張し、`README.md`・`docs/EVIDENCE_REPORT.md`・`docs/EVIDENCE_REPORT_DETAILED.md` 内の旧環境変数表記を検出時にビルド失敗させるゲートを追加。 |
+| **検証証明** | `.\gradlew.bat check` → `BUILD SUCCESSFUL in 9s`（`runRagEval` `30/30 PASS`、`avgLatency=2.50ms`、`auditLogs=30`、`verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` 全 PASS）。 |
+
+#### 事象 P6-5: `RBAC-ai-assistant` — 非公開アーカイブ参照および `.gitmodules` 外部クローン案内整備 (Medium x2)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / 外部検収指摘 |
+| **エラー/所見** | `docs/EVIDENCE_REPORT.md` 等が `.gitignore` 対象の `audit/evidence/*` 24 件を参照し公開リポジトリ上では参照不能に見える問題、および `.gitmodules:2-3` が非公開サブモジュール `tools/universal-audit-core` を指し外部クローン時に空ディレクトリとなる問題。 |
+| **根本原因** | 公開リポジトリ閲覧者向けの境界注記（ローカル専用証跡 vs 公開成果物、アプリ実行にサブモジュール不要である旨）が明記されていなかった。 |
+| **是正措置** | `docs/EVIDENCE_REPORT*.md` および `docs/EVIDENCE_REPORT_DETAILED*.md` に `audit/evidence/*` が `.gitignore` 対象のローカル専用アーカイブである旨を明記。`README.md:65-67` に外部クローン時 `./gradlew check` およびアプリ起動に非公開サブモジュールは不要である旨を追記。 |
+| **再発防止・改善策** | 公開文書とローカル専用アーカイブの境界表記をテンプレート化し、`*_KO.md` 対照本と同時同期する運用を定着。 |
+| **検証証明** | `.\gradlew.bat check`（`verifyZeroKorean`・`verifySanitization`・`verifyConfigConsistency`) PASS。 |
+
+#### 事象 P6-6: ハーネス・規約文書間の整合性是正および Qwen 矛盾監査反映 (Medium x2 / Low x2)
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15。静的整合性スキャン、`qwen4-unbound-128k:latest (IQ4_XS)`（`54.1s`、入力 `5009` / 出力 `2932`、`77.1 tokens/s`）、`.\gradlew.bat check`。 |
+| **エラー/所見** | (1) `.agents/hooks/pre_cmd_guard.ps1:35-42` がリポジトリルートに存在しない `./git_push_and_watch.ps1` および `./move_to_recycle_bin.ps1` を案内（実パス: `tools/universal-audit-core/`）。(2) `GEMINI.md` §1 および `AGENTS.md` §1・§2 が L2 の条件付き `-IncludeClaude` ルール（既定 `Qwen + Codex`、オプション `Claude`）と一致せず、Mermaid 図も `(Qwen + Claude + Codex)` を固定記載。(3) `AGENTS.md` にグローバル規則からのプロジェクト固有上書き（Codex `gpt-6.3-astra`、`tools/universal-audit-core/call_ai.ps1`、ローカル専用 `scratch/antigravity_review.json`、フックラッパーパス）の明文化が不足。(4) Qwen 整合性監査（`constitution_bundle.md`）が `ADV-001`（L4 アーティファクト一覧分岐）、`ADV-002`（Mermaid ラベル）、`ADV-003`（`GEMINI.md` §2 優先順位）を検出（`ADV-004`～`ADV-006` は `.gitignore:41` 等の確認により却下）。 |
+| **根本原因** | フックパス・規約文書・モデル構成の単一情報源管理および文書間同期チェックが不足していたため。 |
+| **是正措置** | (1) `.agents/hooks/pre_cmd_guard.ps1:36, 42` を `./tools/universal-audit-core/git_push_and_watch.ps1` および `./tools/universal-audit-core/move_to_recycle_bin.ps1` へ修正。(2) `GEMINI.md` §1 と `AGENTS.md` §1・§2 を既定 `Qwen + Codex`＋`-IncludeClaude` 任意追加に統一し、両文書の L4 成果物（`audit/runs/`、`audit/finding_queue.json`、`docs/EVIDENCE_REPORT.md`）を整合、`GEMINI.md` §2 に優先順位（本規約 ＞ `AGENTS.md`）を明記。(3) `AGENTS.md` §0.4 を新設しプロジェクト固有設定を明文化。 |
+| **再発防止・改善策** | 優先順位（`GEMINI.md > AGENTS.md`）とプロジェクト上書き仕様を `AGENTS.md` §0.4 に固定化し、コミット前に Qwen クロス文書監査と決定論的ゲートを実施。 |
+| **検証証明** | `.\gradlew.bat check` → `BUILD SUCCESSFUL in 10s`（`runRagEval` `30/30 PASS`、`avgLatency=2.53ms`、`auditLogs=30`、`verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` 全 PASS）。`qwen4-unbound-128k:latest` 整合性監査完了、`ADV-001`～`ADV-003` 解消確認。 |
+
 ---
 
 ## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-14）
@@ -393,34 +461,33 @@ Day 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳�
 - ERROR: 9 件（#1, #2, #3, #4, #5, #8, #9, #15, #19）
 
 最終ゲート結果（各日の最終実行）:
-- Day 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
-- Day 3~5（2026-12-14）最終: `20261214_062436_27800_0e876a29` → **PASS**
+- Part 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
+- Part 3~5（2026-12-14）最終: `20261214_062436_27800_0e876a29` → **PASS**
 
 ---
 
-## 6. 未検証スコープおよび残存制約
+## 6. 検証済み範囲と残存未検証スコープ（Phase 6-1 反映）
 
-以下の項目は Day 5 時点において未検証であり、Phase 6（Day 6 ~ Day 10）での検証が計画されている。
+### 6-1. Phase 6-1 にて実機検証済みの項目
 
-### 6-1. ローカル実機環境制約
+以下の項目は Part 6（Phase 6-1）において、ローカル実機 Docker `pgvector/pgvector:pg16` および Ollama（`bge-m3` 1024次元 / `qwen4-unbound-128k`）を用いて検証済みである（注: 本詳細書が参照する `audit/evidence/*` 原文アーカイブは `.gitignore` 対象のローカル専用アーカイブであり、公開リポジトリには含まれない）。
 
-| 未検証項目 | 制約理由 | 計画検証日 |
+| 検証項目 | 実行条件・環境 | 結果 |
 |---|---|---|
-| `AiAssistantApplicationTests.contextLoads()` | ローカル環境に Docker CLI 未導入・ローカル PostgreSQL 未起動のため、Spring Boot アプリケーションコンテキストの完全ロードテストが未実行。 | Phase 6 Day 6 |
-| 実機 PostgreSQL（`pgvector`）結合 E2E テスト | 同上。実 DB でのベクトル類似度検索・RBAC フィルタリングの結合検証が未実施。CI 上では `pgvector/pgvector:pg16` で検証済み（Run `48696414895`）だが、ローカル実機での再現未確認。 | Phase 6 Day 6 |
-| 実機 Ollama（`bge-m3`）埋め込みモデル結合 E2E テスト | ローカル環境に Ollama サーバー未起動のため、実埋め込みモデルでの End-to-End 質疑応答が未実施。 | Phase 6 Day 6 |
+| `AiAssistantApplicationTests.contextLoads()` | `.\gradlew.bat check --rerun-tasks`（`CI=true`、Docker `pgvector/pgvector:pg16`） | **PASS**（Spring Boot コンテキスト完全ロード確認） |
+| 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`） | **PASS**（匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
 
-### 6-2. runRagEval の in-memory-rbac モード制約
+### 6-2. runRagEval の in-memory-rbac モード位置づけ
 
-`runRagEval` は `mode="in-memory-rbac"` で実行されており、以下のフラグが `false` である:
+`runRagEval` 自体は `mode="in-memory-rbac"` の単体ベンチマーク（`30/30 PASS`）として実行され、以下のフラグは `false` として出力される（実 DB / 実埋め込み / 実 LLM の結合検証は上記 `liveE2eTest` で補完済み）。
 
-| フラグ | 意味 | 影響 |
+| フラグ | 意味 | 補完状況 |
 |---|---|---|
-| `productionRepositoryVerified=false` | 実 DB（PostgreSQL + pgvector）でのリポジトリ動作が未検証。インメモリ実装でのみ 30/30 PASS を確認。 | 実 DB 固有の SQL 方言・トランザクション・インデックス動作が未カバー。 |
-| `liveEmbeddingVerified=false` | 実埋め込み API（Ollama `bge-m3` または OpenAI）でのベクトル生成が未検証。 | 埋め込み次元・正規化・類似度計算の実機動作が未カバー。 |
-| `liveChatVerified=false` | 実 LLM（`qwen4-unbound-128k` または OpenAI）での応答生成が未検証。 | LLM 出力の非決定性・プロンプトインジェクション防御の実機動作が未カバー。 |
+| `productionRepositoryVerified=false` | `runRagEval` 単体はインメモリ実装で 30/30 PASS を計測。 | `PostgresRepositoryIntegrationTest` および `LivePgvectorOllamaE2ETest` で実 DB 検証済み。 |
+| `liveEmbeddingVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`bge-m3` 1024d）で実機検証済み。 |
+| `liveChatVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`qwen4-unbound-128k`）で実機検証済み。 |
 
-### 6-3. Phase 6 検証計画（参考）
+### 6-3. Phase 6-2 以降の残存未検証スコープ
 
-- **Day 6~7**: シードユーザー（`V2__seed.sql` または `dev` プロファイル）導入、`pgvector` + `bge-m3` + `qwen4-unbound-128k` 実機質疑応答ログ、同時承認競合（2 件同時 approve → `200` / `409`）再現結果、プロンプトインジェクション防御テスト結果。
-- **Day 9~10**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例。`qa-profile.json` の実タグに合わせたモデル名表記最終確定。
+- **Phase 6-2\~5（Part 7\~10）**: 同時承認競合（2 件同時 approve → `200` / `409`）再現テスト、全数マルチ AI クロス監査（`finding_queue.json` `OPEN = 0` 確定）、`EVIDENCE_REPORT.md` v1.0 基準線締め。
+- **Phase 6-3\~（参考）**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例、`qa-profile.json` 実タグ表記の最終統一。

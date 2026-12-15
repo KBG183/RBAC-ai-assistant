@@ -33,13 +33,13 @@ try {
             Scope   = 'Segment'
             Pattern = '(?i)\bgit(?:\.exe)?\b(?:\s+(?:-[Cc]\s+\S+|--no-pager|--bare))*\s+push(?:\s|$)'
             Exclude = '(?:git_push_and_watch\.ps1|--dry-run)'
-            Reason  = 'Direct git push is blocked by CI harness. Use ./git_push_and_watch.ps1 instead.'
+            Reason  = 'Direct git push is blocked by CI harness. Use ./tools/universal-audit-core/git_push_and_watch.ps1 instead.'
         },
         [PSCustomObject]@{
             Id      = 'QE-CMD-003'
             Scope   = 'Segment'
             Pattern = '(?i)(?:^\s*|\|\s*)(?:Remove-Item|ri|del|erase|rd|rmdir|rm)(?:\.exe)?\b'
-            Reason  = 'Permanent deletion (Remove-Item/del/rm) is blocked. Use ./move_to_recycle_bin.ps1 after approval.'
+            Reason  = 'Permanent deletion (Remove-Item/del/rm) is blocked. Use ./tools/universal-audit-core/move_to_recycle_bin.ps1 after approval.'
         }
     )
 
