@@ -58,15 +58,18 @@
 | **Day 5 / 汎用エンジン検証 (Pester + Sync)** | `Invoke-Pester` + `check_engine_sync.ps1 -ManifestOnly` | 72 テスト | `engine.Core.Tests.ps1` (23) + `engine.Features.Tests.ps1` (49) | **`72/72 PASS`**・`STATE=SYNCED STALE=0 FILES=37` |
 | **Day 5 / Phase 5-2 事後 L1\~L4 クロス監査 (`task-695`)** | `run_pipeline_core.ps1` (`-IncludeClaude -SkipBuild -Phase "PostDiff"`) | `2m51s` | Qwen + Claude + Codex + L3 実証反証 | **`PASS`**（L3 誤検知 3 件却下・P2/Advisory 2 件記録・blocking P0/P1 `0` 件・`OPEN = 0`） |
 | **Day 5 / Medium 是正監査 (`8a34d59`, `c943a85`)** | `qwen4-unbound-128k:latest` / `gpt-6.3-astra` + Gradle + Pester + CI | `115.57s` (Qwen) / `66.3s` (Codex) | Qwen `3456/7475` (`73.9 tok/s`), `runRagEval` `30/30` (`3.77ms`), Pester `101/101`, CI `#49233205993` & `#49233193100` | **`PASS`**（入力検証 400 監査ログ補完・L2/L1/予算/JSON エスケープ是正・両 CI 緑） |
+| **Day 6 / Phase 6-1 事前設計監査 (Qwen + Codex)** | `qwen4-unbound-128k:latest` / `gpt-6.3-astra` | `51.67s` (Qwen) / `23.0s` (Codex, `$0.0179`) | Qwen 入力 `1984` / 出力 `2859` (`77.1 tokens/s`) | **設計指摘を実装へ反映済み**（`embeddingBaseUrl`/`embeddingApiKey` 分離・同一部署 `roleLevel=29 vs 30` 境界・別トランザクション監査ログ検証） |
+| **Day 6 / 実機 `pgvector` + `bge-m3` + `qwen4-unbound-128k` E2E (`liveE2eTest`)** | Docker `pgvector/pgvector:pg16` + Ollama (`bge-m3` 1024d / `qwen4-unbound-128k`) | `.\gradlew.bat liveE2eTest` & `.\gradlew.bat check` | 匿名 401・HTTP Basic 認証・RBAC 5 ケース・400 検証/注入例外・`audit_logs` コミット検証 | **`PASS`**（実機 DB・実モデル・Security/Controller 全区間 E2E および固有レポート記録 PASS） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
-  - `.\gradlew.bat compileJava test --tests "com.enterprise.assistant.eval.*" --tests "com.enterprise.assistant.rag.*" --tests "com.enterprise.assistant.ai.*" --tests "com.enterprise.assistant.approval.*" runRagEval verifyZeroKorean verifySanitization verifyConfigConsistency --no-daemon` → `BUILD SUCCESSFUL in 24s`（`RagEvaluationCliTest`, `EvalReportFormatterTest`, `EvalDatasetLoaderTest`, `RagEvaluationRunnerTest`, `AiProfileConfigTest`, `DocumentIngestionServiceTest`, `RagQueryServiceTest`, `RagControllerSecurityTest`, `ApprovalServiceTest`, `ApprovalControllerSecurityTest`、および `runRagEval` `30/30`）
+  - `.\gradlew.bat check --rerun-tasks`（`CI=true`, ローカル Docker `pgvector/pgvector:pg16` 稼働）→ `BUILD SUCCESSFUL in 29s`（`AiAssistantApplicationTests.contextLoads`, `PostgresRepositoryIntegrationTest`, `AiProfileConfigTest`, `runRagEval` `30/30`, `verifyConfigConsistency`, `verifySanitization`, `verifyZeroKorean`）
+  - `LivePgvectorOllamaE2ETest`（`LIVE_E2E=true`, 実機 `pgvector` + `bge-m3` 1024d + `qwen4-unbound-128k`）→ `BUILD SUCCESSFUL in 44s`（5 ケース実機質疑応答・RBAC 遮断・`audit_logs` 永続化検証 PASS）
   - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath "project_manifest.json" -IncludeClaude -SkipBuild -Phase "PostDiff"` → **`VERIFICATION RESULT: PASS (All Gates Green)`**（`2m51s`, `OPEN = 0`, `TOTAL = 21`）
   - 汎用エンジン Pester テスト（`engine.Core.Tests.ps1` 23 件 + `engine.Features.Tests.ps1` 49 件 = **`72/72 PASS`**）および `check_engine_sync.ps1 -ManifestOnly`（`STATE=SYNCED STALE=0 MODE=B FILES=37`）
   - GitHub Actions `CI Quality Gate`（コミット `ceed17e` / Run `49220550153` / `1m14s`）および `Engine CI`（コミット `d36954f` / Run `49219993891`）→ `PostgresRepositoryIntegrationTest` を含む全ゲート PASS
-- **未検証（ローカル環境制約・Phase 6 対象）**:
-  - ローカル実機環境での `AiAssistantApplicationTests.contextLoads()` および実機 PostgreSQL（`pgvector`）・Ollama（`bge-m3`）結合 E2E テスト（現環境に `docker` CLI が未導入・ローカル PostgreSQL 未起動のため、Phase 6 Day 6 で検証予定）。`runRagEval` は `mode="in-memory-rbac"` であり、`productionRepositoryVerified=false`、`liveEmbeddingVerified=false`、`liveChatVerified=false`。
+- **未検証（Phase 6-2 以降対象）**:
+  - 同時承認競合（2 件同時 approve → `200` / `409`）再現テストおよび Phase 6-2 境界補強（Part 7 で実施予定）。`runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク。
 
 ## 6. 次フェーズ以降の追加証跡計画（Day 6 \~ Day 10）
 - **Day 6\~7（シードユーザー・実機 E2E・同時実行・注入防御実測）**: シードユーザー（`V2__seed.sql` または `dev` プロファイル）導入、`pgvector` + `bge-m3` + `qwen4-unbound-128k` 実機質疑応答ログ、同時承認競合（2 件同時 approve → `200` / `409`）再現結果、プロンプトインジェクション防御テスト結果を追記する。

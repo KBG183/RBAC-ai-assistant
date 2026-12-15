@@ -1,6 +1,7 @@
 package com.enterprise.assistant.ai;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -9,7 +10,9 @@ public class OpenAiCompatibleChatClient implements ChatClient {
     private final RestClient client;
     private final String model;
 
-    public OpenAiCompatibleChatClient(RestClient client, AiProperties properties) {
+    public OpenAiCompatibleChatClient(
+            @Qualifier("aiRestClient") RestClient client,
+            AiProperties properties) {
         this.client = client;
         this.model = properties.chatModel();
     }

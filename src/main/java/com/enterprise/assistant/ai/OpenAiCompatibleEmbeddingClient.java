@@ -1,6 +1,7 @@
 package com.enterprise.assistant.ai;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -9,14 +10,19 @@ public class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
     private final RestClient client;
     private final AiProperties properties;
 
-    public OpenAiCompatibleEmbeddingClient(RestClient client, AiProperties properties) {
+    public OpenAiCompatibleEmbeddingClient(
+            @Qualifier("embeddingRestClient") RestClient client,
+            AiProperties properties) {
         this.client = client;
         this.properties = properties;
     }
 
     @Override
     public float[] embed(String text) {
-        Object requestBody = "openai".equalsIgnoreCase(properties.provider())
+        String normalizedProvider = properties.provider() == null
+                ? ""
+                : properties.provider().trim().toLowerCase();
+        Object requestBody = ("openai".equals(normalizedProvider) || "openai-compatible".equals(normalizedProvider))
                 ? new DimensionRequest(properties.embeddingModel(), text, properties.embeddingDimensions())
                 : new Request(properties.embeddingModel(), text);
         Response response = client.post().uri("/embeddings")

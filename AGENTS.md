@@ -42,23 +42,23 @@ flowchart LR
 
 ---
 
-## 3. 段階的拡張ロードマップ（v1.0 → v1.2 / 20日スプリント、`docs/PROJECT_PLAN.md` 連動）
+## 3. 段階的拡張ロードマップ（v1.0 → v1.2 / 全20パート、`docs/PROJECT_PLAN.md` 連動）
 
-| 日次 | 状態 | フェーズ / 実装対象 | 主な成果物・検証内容 |
+| パート | 状態 | フェーズ / 実装対象 | 主な成果物・検証内容 |
 |:---:|:---:|---|---|
-| **Day 1** | **完了** | Phase 0-2: 基盤・認証RBAC・監査基盤 | Spring Boot 4.2 + `pgvector` スキーマ、OpenAI互換AIクライアント、`AssistantUserPrincipal` RBAC事前フィルタ、`audit_logs` 全件・失敗経路記録、クロス監査是正 |
-| **Day 2** | **完了** | Phase 1 堅牢化 & Phase 3: HITL 承認ワークフロー | `approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、作成者・承認者分離、二重承認防止、L0~L4 クロス監査 PASS |
-| **Day 3** | **完了** | Phase 4: モデル抽象化・RAG品質補強 | プロファイル切替（`ollama`/`openai`）、プロンプトインジェクション対策（`PromptInjectionGuard`）、出典ページ・引用メタデータ整備、L0/L1 PASS |
-| **Day 4** | **完了** | Phase 5-1: 30問評価セット & ランナー構築 | 部署遮断10問・役職遮断10問・出典精度10問の構造化データセット（`rag_eval_dataset_30.json`）、`EvalDatasetLoader` / `RagEvaluationRunner`、事前・事後 L0\~L4 クロス監査是正済み |
-| **Day 5** | **完了** | Phase 5-2: 自動評価計測 & エンジン還元 | 30問ベンチマーク実行、`universal-audit-core` AI/RAGルールパック追加 |
-| **Day 6** | **予定** | Phase 6-1: 実機 `pgvector` + `bge-m3` E2E | ローカル実機DB・Ollama疎通、`contextLoads`・実機E2Eテスト |
-| **Day 7** | **予定** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 例外・同時実行テスト拡充、`./gradlew check` 全体収束 |
-| **Day 8** | **予定** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex + Claude 並列監査、`finding_queue.json` 登録 |
-| **Day 9** | **予定** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
-| **Day 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・最終ゲートPASS |
-| **Day 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
-| **Day 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行防止 |
-| **Day 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、L0/L1/L2監査・是正 |
-| **Day 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面 |
-| **Day 18** | **予定** | Phase 8-2 (v1.2): 拡張評価セット計測 | RAG RBAC + Tool IDOR遮断・誤呼出検証の拡張評価実行・定量計測 |
-| **Day 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（必要時 `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |
+| **Part 1** | **完了** | Phase 0-2: 基盤・認証RBAC・監査基盤 | Spring Boot 4.2 + `pgvector` スキーマ、OpenAI互換AIクライアント、`AssistantUserPrincipal` RBAC事前フィルタ、`audit_logs` 全件・失敗経路記録、クロス監査是正 |
+| **Part 2** | **完了** | Phase 1 堅牢化 & Phase 3: HITL 承認ワークフロー | `approval_requests` 状態機械（`PENDING` / `APPROVED` / `REJECTED`）、作成者・承認者分離、二重承認防止、L0~L4 クロス監査 PASS |
+| **Part 3** | **完了** | Phase 4: モデル抽象化・RAG品質補強 | プロファイル切替（`ollama`/`openai`）、プロンプトインジェクション対策（`PromptInjectionGuard`）、出典ページ・引用メタデータ整備、L0/L1 PASS |
+| **Part 4** | **完了** | Phase 5-1: 30問評価セット & ランナー構築 | 部署遮断10問・役職遮断10問・出典精度10問の構造化データセット（`rag_eval_dataset_30.json`）、`EvalDatasetLoader` / `RagEvaluationRunner`、事前・事後 L0\~L4 クロス監査是正済み |
+| **Part 5** | **完了** | Phase 5-2: 自動評価計測 & エンジン還元 | 30問ベンチマーク実行、`universal-audit-core` AI/RAGルールパック追加 |
+| **Part 6** | **完了** | Phase 6-1: 実機 `pgvector` + `bge-m3` E2E | ローカル実機DB・Ollama疎通、`contextLoads`・`LivePgvectorOllamaE2ETest`・実機E2Eログ記録 |
+| **Part 7** | **予定** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 例外・同時実行テスト拡充、`./gradlew check` 全体収束 |
+| **Part 8** | **予定** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex + Claude 並列監査、`finding_queue.json` 登録 |
+| **Part 9** | **予定** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
+| **Part 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・最終ゲートPASS |
+| **Part 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
+| **Part 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行防止 |
+| **Part 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、L0/L1/L2監査・是正 |
+| **Part 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面 |
+| **Part 18** | **予定** | Phase 8-2 (v1.2): 拡張評価セット計測 | RAG RBAC + Tool IDOR遮断・誤呼出検証の拡張評価実行・定量計測 |
+| **Part 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（必要時 `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |

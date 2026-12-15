@@ -2,7 +2,9 @@ app:
   ai:
     provider: ${AI_PROVIDER:ollama}
     base-url: ${AI_BASE_URL:http://localhost:11434/v1}
+    embedding-base-url: ${AI_EMBEDDING_BASE_URL:}
     api-key: ${AI_API_KEY:ollama}
+    embedding-api-key: ${AI_EMBEDDING_API_KEY:}
     chat-model: ${AI_CHAT_MODEL:qwen4-unbound-128k}
     embedding-model: ${AI_EMBEDDING_MODEL:bge-m3}
     embedding-dimensions: ${AI_EMBEDDING_DIMENSIONS:1024}

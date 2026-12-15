@@ -35,6 +35,18 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	exclude '**/LivePgvectorOllamaE2ETest.class'
+}
+
+tasks.register('liveE2eTest', Test) {
+	group = 'verification'
+	description = 'Runs live pgvector + Ollama E2E tests against real database and AI endpoints.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform()
+	include '**/LivePgvectorOllamaE2ETest.class'
+	environment 'RUN_LIVE_E2E', 'true'
+	outputs.upToDateWhen { false }
 }
 
 tasks.register('verifyZeroKorean') {
