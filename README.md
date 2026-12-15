@@ -10,13 +10,13 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
    - HTTP Basic 認証された `AssistantUserPrincipal` から部署（`dept`）と職級（`role_level`）をサーバー側で取得し、リクエストDTO由来の権限偽装を遮断します。
    - ベクトル類似度検索（`document_chunks` ⇔ `documents`）の SQL `WHERE` 句段階で閲覧権限のない文書を除外し、回答には参照文書とページ出典を付与します。
 2. **承認型実行（Human-in-the-Loop / HITL）**:
-   - AI が業務アクションを即時確定せず、`approval_requests` に承認待ちドラフトを生成し、権限を持つ承認者の明示的承認後にのみ反映します。
+   - AI が業務アクションを即時確定せず、`approval_requests` に承認待ちドラフトを生成し、同一部署の承認者（`role_level >= 20`）または全社承認権限者（`role_level >= 30` / `ALL` 部署）の明示的承認後にのみ反映します。
 3. **監査ログおよびモデル抽象化**:
    - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
    - OpenAI 互換インターフェース（`ChatClient` / `EmbeddingClient`、実装: `OpenAiCompatibleChatClient` / `OpenAiCompatibleEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
-4. **自動評価および実機 E2E 基盤（Phase 5\~6-1 実装・検証済み）**:
+4. **自動評価および実機 E2E 基盤（Phase 5\~6-3 実装・検証済み）**:
    - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を検証する `rag_eval_dataset_30.json`、`RagEvaluationCli`、`EvalReportFormatter`、Gradle `runRagEval` タスクを実装済みです。
-   - **実機 E2E 検証（Phase 6-1 完了）**: 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）による `LivePgvectorOllamaE2ETest`（`./gradlew liveE2eTest` / `RUN_LIVE_E2E=true`）を検証済みです（Phase 6-2 にて同時承認競合・全数クロス監査を実施予定）。
+   - **実機 E2E・同時競合・クロス監査（Phase 6-1\~6-3 完了）**: 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）による `LivePgvectorOllamaE2ETest`（`./gradlew liveE2eTest` / `RUN_LIVE_E2E=true`）、同時承認競合テスト `ApprovalConcurrencyIntegrationTest`（`RUN_CONCURRENCY_TESTS=true` または `CI=true`）、および `Qwen + Codex` クロス監査を完了しています。
 
 ---
 

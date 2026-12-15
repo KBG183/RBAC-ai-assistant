@@ -46,6 +46,14 @@ public class ApprovalRepository {
         return rows.stream().findFirst();
     }
 
+    public Optional<String> findRequesterDeptCode(long requesterId) {
+        List<String> rows = jdbc.query(
+                "SELECT dept_code FROM users WHERE id = :userId",
+                Map.of("userId", requesterId),
+                (rs, rowNum) -> rs.getString("dept_code"));
+        return rows.stream().findFirst();
+    }
+
     public Optional<ApprovalRequest> findByIdForUpdate(long id) {
         List<ApprovalRequest> rows = jdbc.query(
                 "SELECT " + COLUMNS + " FROM approval_requests WHERE id = :id FOR UPDATE",

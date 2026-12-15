@@ -15,7 +15,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -41,8 +41,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named = "CI", matches = "true")
+@EnabledIf("shouldRunConcurrencyTests")
 class ApprovalConcurrencyIntegrationTest {
+
+    static boolean shouldRunConcurrencyTests() {
+        return "true".equalsIgnoreCase(System.getenv("RUN_CONCURRENCY_TESTS"))
+                || "true".equalsIgnoreCase(System.getenv("CI"));
+    }
 
     @Autowired MockMvc mockMvc;
     @Autowired ApprovalRepository approvalRepository;

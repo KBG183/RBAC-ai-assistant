@@ -107,6 +107,7 @@ class ApprovalServiceTest {
                 100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.APPROVED,
                 33L, "done", OffsetDateTime.now(), OffsetDateTime.now());
         when(repository.findByIdForUpdate(100L)).thenReturn(Optional.of(alreadyApproved));
+        when(repository.findRequesterDeptCode(11L)).thenReturn(Optional.of("SALES"));
 
         assertThrows(IllegalStateException.class,
                 () -> service.approve(100L, new ApprovalDecisionRequest("again"), manager));
@@ -123,6 +124,7 @@ class ApprovalServiceTest {
                 100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.APPROVED,
                 22L, "Verified", OffsetDateTime.now(), OffsetDateTime.now());
         when(repository.findByIdForUpdate(100L)).thenReturn(Optional.of(pending));
+        when(repository.findRequesterDeptCode(11L)).thenReturn(Optional.of("SALES"));
         when(repository.transitionIfPending(100L, ApprovalStatus.APPROVED, 22L, "Verified"))
                 .thenReturn(Optional.of(approved));
 
@@ -148,6 +150,7 @@ class ApprovalServiceTest {
                 100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.REJECTED,
                 22L, "Out of policy", OffsetDateTime.now(), OffsetDateTime.now());
         when(repository.findByIdForUpdate(100L)).thenReturn(Optional.of(pending));
+        when(repository.findRequesterDeptCode(11L)).thenReturn(Optional.of("SALES"));
         when(repository.transitionIfPending(100L, ApprovalStatus.REJECTED, 22L, "Out of policy"))
                 .thenReturn(Optional.of(rejected));
 
@@ -171,5 +174,48 @@ class ApprovalServiceTest {
         when(repository.findById(100L)).thenReturn(Optional.of(pending));
 
         assertThrows(AccessDeniedException.class, () -> service.getById(100L, otherUser));
+    }
+
+    @Test
+    void rejectsCrossDepartmentApprovalByDepartmentManager() {
+        var hrManager = new AssistantUserPrincipal(44L, "hr_mgr", "hash", "HR", 20, "MANAGER");
+        var pending = new ApprovalRequest(
+                100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.PENDING,
+                null, null, OffsetDateTime.now(), null);
+        when(repository.findByIdForUpdate(100L)).thenReturn(Optional.of(pending));
+        when(repository.findRequesterDeptCode(11L)).thenReturn(Optional.of("SALES"));
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.approve(100L, new ApprovalDecisionRequest("cross-dept"), hrManager));
+        verifyNoInteractions(executor, auditLogs);
+    }
+
+    @Test
+    void rejectsCrossDepartmentViewByDepartmentManager() {
+        var hrManager = new AssistantUserPrincipal(44L, "hr_mgr", "hash", "HR", 20, "MANAGER");
+        var pending = new ApprovalRequest(
+                100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.PENDING,
+                null, null, OffsetDateTime.now(), null);
+        when(repository.findById(100L)).thenReturn(Optional.of(pending));
+        when(repository.findRequesterDeptCode(11L)).thenReturn(Optional.of("SALES"));
+
+        assertThrows(AccessDeniedException.class, () -> service.getById(100L, hrManager));
+    }
+
+    @Test
+    void allowsExecutiveCrossDepartmentApproval() {
+        var executive = new AssistantUserPrincipal(55L, "exec", "hash", "EXEC", 30, "EXECUTIVE");
+        var pending = new ApprovalRequest(
+                100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.PENDING,
+                null, null, OffsetDateTime.now(), null);
+        var approved = new ApprovalRequest(
+                100L, 11L, "CREATE_EXPENSE", "{\"amount\":1200}", ApprovalStatus.APPROVED,
+                55L, "Approved by exec", OffsetDateTime.now(), OffsetDateTime.now());
+        when(repository.findByIdForUpdate(100L)).thenReturn(Optional.of(pending));
+        when(repository.transitionIfPending(100L, ApprovalStatus.APPROVED, 55L, "Approved by exec"))
+                .thenReturn(Optional.of(approved));
+
+        ApprovalRequest result = service.approve(100L, new ApprovalDecisionRequest("Approved by exec"), executive);
+        assertEquals(ApprovalStatus.APPROVED, result.status());
     }
 }

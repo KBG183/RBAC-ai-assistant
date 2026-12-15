@@ -209,6 +209,14 @@ tasks.register('verifyConfigConsistency') {
 			if (detailedCount != actualQueueCount) {
 				throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §4 (${detailedCount}).")
 			}
+			def tocMatcher = (detailedText =~ /`audit\/finding_queue\.json`\s*全\s*(\d+)\s*件/)
+			if (!tocMatcher.find()) {
+				throw new GradleException("Config consistency failed: missing §1 TOC finding_queue.json count in docs/EVIDENCE_REPORT_DETAILED.md.")
+			}
+			int tocCount = Integer.parseInt(tocMatcher.group(1))
+			if (tocCount != actualQueueCount) {
+				throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §1 TOC (${tocCount}).")
+			}
 			if (summaryReport.exists()) {
 				def summaryText = summaryReport.getText('UTF-8')
 				def sumMatcher = (summaryText =~ /`finding_queue\.json`\s*(\d+)\s*件台帳/)

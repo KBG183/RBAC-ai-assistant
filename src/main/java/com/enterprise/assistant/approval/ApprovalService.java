@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionOperations;
 @Service
 public class ApprovalService {
     public static final int MIN_APPROVER_ROLE_LEVEL = 20;
+    public static final int EXECUTIVE_APPROVER_ROLE_LEVEL = 30;
     private static final Logger log = LoggerFactory.getLogger(ApprovalService.class);
 
     private final ApprovalRepository approvalRepository;
@@ -71,9 +72,11 @@ public class ApprovalService {
         validatePrincipal(viewer);
         ApprovalRequest found = approvalRepository.findById(requestId)
                 .orElseThrow(() -> new ApprovalNotFoundException(requestId));
-        if (!Objects.equals(found.requesterId(), viewer.userId())
-                && viewer.roleLevel() < MIN_APPROVER_ROLE_LEVEL) {
-            throw new AccessDeniedException("Insufficient permissions to view approval request.");
+        if (!Objects.equals(found.requesterId(), viewer.userId())) {
+            if (viewer.roleLevel() < MIN_APPROVER_ROLE_LEVEL) {
+                throw new AccessDeniedException("Insufficient permissions to view approval request.");
+            }
+            validateDepartmentScope(viewer, found.requesterId());
         }
         return found;
     }
@@ -106,6 +109,7 @@ public class ApprovalService {
             if (Objects.equals(current.requesterId(), reviewer.userId())) {
                 throw new AccessDeniedException("Requester cannot review their own approval request.");
             }
+            validateDepartmentScope(reviewer, current.requesterId());
             if (current.status() != ApprovalStatus.PENDING) {
                 throw new IllegalStateException("Approval request is already " + current.status() + ".");
             }
@@ -124,6 +128,18 @@ public class ApprovalService {
             throw new IllegalStateException("Failed to transition approval request inside transaction.");
         }
         return updated;
+    }
+
+    private void validateDepartmentScope(AssistantUserPrincipal actor, long requesterId) {
+        if (actor.roleLevel() >= EXECUTIVE_APPROVER_ROLE_LEVEL
+                || "ALL".equalsIgnoreCase(actor.deptCode())) {
+            return;
+        }
+        String requesterDept = approvalRepository.findRequesterDeptCode(requesterId).orElse(null);
+        if (requesterDept == null || actor.deptCode() == null
+                || !requesterDept.equalsIgnoreCase(actor.deptCode())) {
+            throw new AccessDeniedException("Department scope mismatch for approval request.");
+        }
     }
 
     private static void validatePrincipal(AssistantUserPrincipal principal) {
