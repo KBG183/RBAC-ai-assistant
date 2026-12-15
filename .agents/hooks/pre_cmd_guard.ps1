@@ -40,16 +40,30 @@ try {
             Scope   = 'Segment'
             Pattern = '(?i)(?:^\s*|\|\s*)(?:Remove-Item|ri|del|erase|rd|rmdir|rm)(?:\.exe)?\b'
             Reason  = 'Permanent deletion (Remove-Item/del/rm) is blocked. Use ./tools/universal-audit-core/move_to_recycle_bin.ps1 after approval.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-004'
+            Scope   = 'Segment'
+            Pattern = '(?i)(?:^|\s|&)\s*["'']?(?:[^\s"'']*[\\/])?(?:codex|claude)(?:\.exe|\.cmd)?["'']?(?=\s|$)'
+            Exclude = '(?i)^\s*(?:(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*-File\s+|&\s*)?["'']?(?:[^\s"'']*[\\/])?(?:call_ai|call_claude|call_codex)\.ps1\b'
+            Reason  = 'Direct codex/claude CLI invocation is blocked. Use ./tools/universal-audit-core/call_ai.ps1.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-005'
+            Scope   = 'Segment'
+            Pattern = '(?i)\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*-(?:Command|c)\b[^\r\n]*\$[A-Za-z_]'
+            Reason  = 'Inline PowerShell (-Command with $ variable expansion) is blocked (INCIDENT-62). Write a script in scratch/*.ps1 and run via -File.'
         }
     )
 
-    $segments = $cmd -split '(?:;|&&|\|\||\r?\n)+'
+    $regexTimeout = [TimeSpan]::FromMilliseconds(250)
+    $segments = $cmd -split '(?:;|&&|\|\||\||\r?\n)+'
     foreach ($rule in $CmdRuleTable) {
         $matched = $false
         if ($rule.Scope -eq 'Segment') {
             foreach ($seg in $segments) {
-                if ($seg -match $rule.Pattern) {
-                    if ($rule.PSObject.Properties['Exclude'] -and $rule.Exclude -and ($seg -match $rule.Exclude)) {
+                if ([regex]::IsMatch($seg, $rule.Pattern, [System.Text.RegularExpressions.RegexOptions]::None, $regexTimeout)) {
+                    if ($rule.PSObject.Properties['Exclude'] -and $rule.Exclude -and ([regex]::IsMatch($seg, $rule.Exclude, [System.Text.RegularExpressions.RegexOptions]::None, $regexTimeout))) {
                         continue
                     }
                     $matched = $true
@@ -57,7 +71,11 @@ try {
                 }
             }
         } else {
-            if ($cmd -match $rule.Pattern) { $matched = $true }
+            if ([regex]::IsMatch($cmd, $rule.Pattern, [System.Text.RegularExpressions.RegexOptions]::None, $regexTimeout)) {
+                if (-not ($rule.PSObject.Properties['Exclude'] -and $rule.Exclude -and ([regex]::IsMatch($cmd, $rule.Exclude, [System.Text.RegularExpressions.RegexOptions]::None, $regexTimeout)))) {
+                    $matched = $true
+                }
+            }
         }
         if ($matched) {
             $resp = @{ decision = 'deny'; ruleId = $rule.Id; reason = $rule.Reason } | ConvertTo-Json -Depth 3 -Compress

@@ -25,9 +25,9 @@
 - **L0: 決定論的ゲート（`./gradlew check`）**:
   - コンパイル検証、JUnit 5単体/統合テスト、`verifyZeroKorean`、`verifySanitization` を実行。
 - **L1: 日常インナーループ（ローカル Qwen 単独）**:
-  - 費用0円。`run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` または `audit_with_hermes.ps1` で反復実行。
+  - 費用0円。`run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` または `audit_with_hermes.ps1` で反復実行。スクリプト・フック・文書変更のインナーループは L0 + L1（`-LocalOnly`）で収束させる。
 - **L2: マスターアウターゲート（既定 `Qwen + Codex`、ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）**:
-  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動して `Qwen + Codex` の1-Shot実行を標準とする。
+  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動して `Qwen + Codex` の1-Shot実行をマイルストーン／フェーズ締め時に標準適用する（`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離し、`P0/P1` のみを遮断対象とする）。
 - **L3: 実証引用・失敗テスト再現（Proof-First）**:
   - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
 - **L4: Fail-Closed判定および監査台帳保存**:
@@ -60,10 +60,10 @@ flowchart LR
 | **Part 7** | **完了** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 同時承認競合（`200`/`409`）・プロンプト注入・境界テスト拡充、`@Profile("dev")` 冪等シーダー、`./gradlew check` 全体収束 |
 | **Part 8** | **完了** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex 並列監査（ユーザー明示指示時のみ Claude 追加）、`finding_queue.json` 登録 |
 | **Part 9** | **予定** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
-| **Part 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・最終ゲートPASS |
+| **Part 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・実機 `RUN_LIVE_E2E=true`・最終ゲートPASS |
 | **Part 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
-| **Part 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行防止 |
-| **Part 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、L0/L1/L2監査・是正 |
-| **Part 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面 |
+| **Part 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行/タイムアウト耐性テスト |
+| **Part 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、異常系ロールバックテスト、L0/L1/L2監査・是正 |
+| **Part 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面、MockMvc SSE + 核心1フローブラウザE2E |
 | **Part 18** | **予定** | Phase 8-2 (v1.2): 拡張評価セット計測 | RAG RBAC + Tool IDOR遮断・誤呼出検証の拡張評価実行・定量計測 |
-| **Part 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（ユーザー明示指示時のみ `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |
+| **Part 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（ユーザー明示指示時のみ `Claude`）全数監査、`OPEN = 0`、実機 `RUN_LIVE_E2E=true`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |

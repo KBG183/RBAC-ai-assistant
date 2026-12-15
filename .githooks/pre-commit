@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if command -v powershell.exe >/dev/null 2>&1; then
+  powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "tools/githooks_pre_commit.ps1"
+elif command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -NonInteractive -File "tools/githooks_pre_commit.ps1"
+else
+  echo "PRE_COMMIT_ERROR: Neither powershell.exe nor pwsh found." >&2
+  exit 1
+fi

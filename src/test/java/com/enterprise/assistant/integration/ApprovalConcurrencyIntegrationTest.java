@@ -14,6 +14,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.mockito.Mockito;
@@ -39,6 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * Verifies real PostgreSQL FOR UPDATE pessimistic locking and HTTP 200/409
  * conflict semantics under concurrent approval transitions.
  */
+@Tag("db")
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIf("shouldRunConcurrencyTests")

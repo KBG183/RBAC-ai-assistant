@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if command -v powershell.exe >/dev/null 2>&1; then
+  powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "tools/universal-audit-core/verify_commit_msg.ps1" -MessageFile "$1" -ZeroKorean -EnforceConventional
+elif command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -NonInteractive -File "tools/universal-audit-core/verify_commit_msg.ps1" -MessageFile "$1" -ZeroKorean -EnforceConventional
+else
+  echo "COMMIT_MSG_ERROR: Neither powershell.exe nor pwsh found." >&2
+  exit 1
+fi

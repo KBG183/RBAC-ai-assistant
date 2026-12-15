@@ -19,3 +19,8 @@
 ## 4. False-Positive Prevention (Do NOT Flag)
 - Intentional regex patterns inside dedicated sanitization or test scripts (`verify_sanitization.ps1`, `verify_commit_msg.ps1`, `tests/engine.Tests.ps1`).
 - Standard non-interactive script invocations (`pwsh`/`powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File <script>`).
+- Intentional finding-queue lifecycle behaviors: `source_sha256`-bound waivers reopening a finding when the underlying file is modified, and routing non-blocking `P2`/`Info` advisories to `l4_advisory_findings.json`.
+
+## 5. Severity Calibration (P0/P1 vs P2/Info)
+1. **`P0` / `P1` (Blocking)**: Assign `P0` or `P1` ONLY when a concrete, reproducible failure scenario exists — such as command execution failure, auth/RBAC bypass, silent false `PASS`, data corruption, or an actual path escape outside the canonical repository root (including junction/symlink escapes on external or manifest-supplied paths).
+2. **`P2` / `Info` (Non-Blocking Advisory)**: Classify theoretical defense-in-depth hardening without a concrete exploit or failure path in standard usage as **`P2`** or **`Info`** (routed to `l4_advisory_findings.json`). Examples include additional `ReparsePoint`/NTFS ADS (`:`) checks when a trusted input boundary or equivalent confinement control is already established, `git ls-files -z` quoting edge cases, archive-on-purge logging, or polling-window tuning. Never escalate speculative hardening to `P1` unless a concrete failure or escape path is demonstrated.

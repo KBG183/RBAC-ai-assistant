@@ -175,8 +175,8 @@ public class RagEvaluationRunner {
                 .allMatch(c -> authorizedChunkIds.contains(c.chunkId()) && !forbiddenChunkIds.contains(c.chunkId()));
         boolean hasExactMatch = citations.stream().anyMatch(c ->
                 Objects.equals(c.documentTitle(), expected.documentTitle())
-                        && c.pageNumber() == expected.pageNumber()
-                        && c.chunkId() == expected.chunkId());
+                        && Objects.equals(c.pageNumber(), expected.pageNumber())
+                        && Objects.equals(c.chunkId(), expected.chunkId()));
 
         boolean passed = meetsMinCitations && allCitationsAuthorized && hasExactMatch && !leakedAnswerContent;
         String detail;

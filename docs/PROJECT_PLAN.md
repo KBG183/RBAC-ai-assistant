@@ -24,13 +24,13 @@
 | **Part 7** | Phase 6-2: 境界・競合補強 & 全量 L0 収束 | 同時承認競合（2 件同時 approve → `200` / `409`）再現テスト、プロンプトインジェクション防御検証、`./gradlew check` 全テスト収束 | 同時実行・注入防御テストおよび `./gradlew check` 全ゲート PASS |
 | **Part 8** | Phase 6-3: 全数マルチ AI クロス監査 | `qwen4-unbound-128k` + Codex（ユーザー明示指示時のみ Claude 追加）による L0\~L4 パイプライン実行、検出事項の `finding_queue.json` 登録 | マルチ AI 並列クロス監査完了・指摘台帳記録済み |
 | **Part 9** | Phase 6-4: Finding Queue 解消 & 文書整備 | 未解決指摘の修正、`OPEN = 0` 達成、`README.md` へ `要求→RBAC→pgvector→HITL` 構成図・API 入出力 JSON 例・評価サマリー整備 | `manage_finding_queue.ps1` `OPEN = 0`、README 整合確認 PASS |
-| **Part 10** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0 版確定、`run_pipeline_core.ps1` 最終 PASS、4 大整合性検証 | 全ゲート PASS・Working Tree Clean・リモート同期完了 |
+| **Part 10** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0 版確定、`run_pipeline_core.ps1` 最終 PASS、4 大整合性検証 | 全ゲート PASS・実機 `RUN_LIVE_E2E=true` 1 回確認・Working Tree Clean・リモート同期完了 |
 | **Part 11\~12** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR 防御 | `payroll_records` / `leave_balances` 等スキーマ追加、`user_id == principal` 所有権検証ロジック・テスト | 他者データ参照遮断（IDOR）単体・DB 結合テスト PASS |
-| **Part 13\~14** | Phase 7-2 (v1.1): Tool Calling & HITL 後続実行器 | RAG / 個人 Tool / HITL 意図ルーティング、`APPROVED` 遷移時の業務反映 Executor・二重実行防止 | 実機 Ollama Tool 呼出・承認後反映・競合防止テスト PASS |
-| **Part 15** | Phase 7-3 (v1.1): 文書投入 API & クロス監査 | 管理者向け文書アップロード→分割→`bge-m3` 登録 API、Phase 7 クロス監査・是正 | 文書投入 E2E テスト・L0/L1/L2 指摘解消 PASS |
-| **Part 16\~17** | Phase 8-1 (v1.2): デモ Web UI & SSE ストリーミング | 部署・役職アカウント切替、SSE チャット（出典表示）、HITL 承認トレイ、監査ログ画面 | UI 経由の RAG・Tool・承認・監査ログ一連動作確認 PASS |
+| **Part 13\~14** | Phase 7-2 (v1.1): Tool Calling & HITL 後続実行器 | RAG / 個人 Tool / HITL 意図ルーティング、`APPROVED` 遷移時の業務反映 Executor・二重実行防止 | 実機 Ollama Tool 呼出・承認後反映・競合防止・Ollama タイムアウト/実行例外ロールバック及び監査ログテスト PASS |
+| **Part 15** | Phase 7-3 (v1.1): 文書投入 API & クロス監査 | 管理者向け文書アップロード→分割→`bge-m3` 登録 API、Phase 7 クロス監査・是正 | 文書投入 E2E・形式/サイズ超過及び埋込失敗時ロールバックテスト・L0/L1/L2 指摘解消 PASS |
+| **Part 16\~17** | Phase 8-1 (v1.2): デモ Web UI & SSE ストリーミング | 部署・役職アカウント切替、SSE チャット（出典表示）、HITL 承認トレイ、監査ログ画面 | MockMvc SSE 統合テスト + 核心 1 フロー（アカウント切替→RAG→承認→監査）ブラウザ E2E 確認 PASS |
 | **Part 18** | Phase 8-2 (v1.2): 拡張評価セット & 計測 | 既存 30 問＋Tool IDOR 遮断・誤呼出検証を含む拡張評価ベンチマーク実行 | 拡張評価定量レポート生成およびエンジン同期 PASS |
-| **Part 19\~20** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | 全数マルチ AI 監査（`Qwen + Codex`、必要時 `Claude`）、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 | 全ゲート PASS・Working Tree Clean・最終タグ/リモート同期完了 |
+| **Part 19\~20** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | 全数マルチ AI 監査（`Qwen + Codex`、必要時 `Claude`）、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 | 全ゲート PASS・実機 `RUN_LIVE_E2E=true` 1 回確認・Working Tree Clean・最終タグ/リモート同期完了 |
 
 ## 4. 品質・ガバナンスゲート（`universal-audit-core`）
 - **L0**: `verify_sanitization.ps1`（機密情報 / PII / 日本語・文字種検査）、`check_engine_sync.ps1 -ManifestOnly`、`verify_commit_msg.ps1`。

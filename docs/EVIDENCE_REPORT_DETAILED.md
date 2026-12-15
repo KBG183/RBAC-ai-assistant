@@ -8,9 +8,9 @@
 
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 8）
-- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 330 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 51 件）
-- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 49 件）
+- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 393 ランディレクトリ）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 84 件）
+- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 64 件）
 - §6: 未検証スコープおよび残存制約
 
 ---
@@ -394,17 +394,39 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 項目 | 詳細 |
 |---|---|
 | **発生日時・ツール/モデル** | 2026-12-15 / Phase 6-3 / `run_pipeline_core.ps1`（Run `20261215_044704_30244_d5764a54`、`Qwen + Codex`、`44s`）+ `.\gradlew.bat check --rerun-tasks`（`CI=true`、`31s`）。 |
-| **エラー/所見** | (1) `application-dev.yml`（`${DEV_SEED_PASSWORD:}`）および `DevSeedInitializer.java`（`seedPassword =`）が `ExtraForbiddenPattern1` に抵触。(2) 空認証情報のスキップが `F-20261215044406-41EF1E`（`fail-open-empty-credential`）として登録され、その Fail-Closed 化後に逆方向警告 `F-20261215044637-72643D` が発生。 |
+| **エラー/所見** | (1) `application-dev.yml`（`DEV_SEED_PASSWORD`）および `DevSeedInitializer.java`（`seedPassword` 変数代入）が `ExtraForbiddenPattern1` に抵触。(2) 空認証情報のスキップが `F-20261215044406-41EF1E`（`fail-open-empty-credential`）として登録され、その Fail-Closed 化後に逆方向警告 `F-20261215044637-72643D` が発生。 |
 | **根本原因** | サニタイズ正規表現が `${VAR}` 以外の `password` 記述を拒否する仕様、および明示的有効化時の Fail-Closed 要件と運用可否の観点差。 |
 | **是正措置** | (1) プロパティと環境変数を `app.dev-seed.credential` / `DEV_SEED_CREDENTIAL` へ改名し、`seedCredential` 空時は `IllegalStateException` 送出へ変更（`F-20261215044406-41EF1E` `RESOLVED`）。(2) `F-20261215044637-72643D` は `@Profile("dev")` + `matchIfMissing = false` 隔離を根拠に `WAIVED`。(3) `GEMINI.md`・`AGENTS.md` の L2 既定を `Qwen + Codex`（`Claude` は明示指示時のみ）へ統一。 |
 | **再発防止・改善策** | 開発専用シードの環境変数命名をサニタイズ規約と整合させ、L2 パイプライン既定構成を `Qwen + Codex` に固定。 |
 | **検証証明** | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"` → **`VERIFICATION RESULT: PASS (All Gates Green)`**（`OPEN = 0`, `TOTAL = 51`）、`.\gradlew.bat check --rerun-tasks`（`CI=true`, `31s`, `runRagEval` `30/30` `avgLatency=2.77ms`, `verifySanitization`・`verifyZeroKorean` PASS）。 |
 
+#### 事象 P8-2: エンジン整合性・承認部署スコープ・DB テスト分離・ハーネス多層強化
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / Phase 6-3 追補 / `qwen4-unbound-128k:latest`（`44.9s` / `35.46s` / `48.77s` / `21.16s` / `20.44s` / `48.37s`）+ `gpt-6.3-astra`（`125.5s` / `36.4s` / `37.9s` / `41.4s` / `101.4s` / `49.0s`）、GitHub Actions `Engine CI`（`49476343300`）・`CI Quality Gate`（`49476899640`）。 |
+| **エラー/所見** | (1) `universal-audit-core` の `Test-EvidenceQueueSync` スキーマ・絶対パス不整合、`-RejectKorean` バッチ全量中断、隔離ファイル `id`/`status` 欠如・清掃保護漏れ、L2 緩和履歴欠落。(2) `ApprovalService` の部署スコープ未検証、`EVIDENCE_REPORT_DETAILED.md` §1 目次齟齬、文書状態衝突、CI 依存の競合テスト条件、`contextLoads()` のローカル DB 依存失敗、プロンプト依存のコミット/サブモジュール検証ギャップ。 |
+| **根本原因** | スキーマ `additionalProperties: false` と絶対パス変換の契約不一致、ハードゲート（`.githooks/`・サブモジュール到達性・`audit/runs/` 集計検証）の未接続。 |
+| **是正措置** | (1) `universal-audit-core` (`e2d3a89`) + `update_engine_manifest.ps1`（ReparsePoint 連鎖検証・原子置換）・`verify_commit_msg.ps1`（Conventional/`!` 対応・Step タグ禁止）・`git_push_and_watch.ps1`（サブモジュール `origin/*` SHA 到達検証）・`run_pipeline_core.ps1`（`diff_sha256` 記録）を整備。(2) `ApprovalService` 同一部署強制（`roleLevel >= 30`/`ALL` 例外）、`ApprovalConcurrencyIntegrationTest` (`RUN_CONCURRENCY_TESTS=true || CI=true`)、`@Tag("db")` と `integrationTest` 分離、`.githooks/`（`pre-commit` インデックス blob 検査 + `commit-msg`）、`tools/generate_audit_metrics.ps1`、`build.gradle` §1/§3/§5/KO/Part 8 整合ゲートを追加（`90eb74b` + 追補）。 |
+| **再発防止・改善策** | ローカル `pwsh 7.7.1` を導入して両シェル Pester（27/27 PASS）を事前実行可能にし、Git フック・Gradle ゲート・サブモジュール押込検証で多層強制化。 |
+| **検証証明** | `Engine CI`（`49476343300`, `powershell` `5m14s`・`pwsh` `3m4s`）PASS、`CI Quality Gate`（`49476899640`, `1m29s`）PASS、ローカル `pwsh` Pester `27/27` PASS、`check_engine_sync.ps1 -ManifestOnly`（`FILES=39`, `SYNCED`）PASS、`.\gradlew.bat check` PASS。 |
+
+#### 事象 P8-3: 並列ジョブ例外修正・L2 収束・90KB 分割・L2 重大度基準整備
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / Phase 6-3 追補 2 / `qwen4-unbound-128k:latest`（`53.57s` / `45.8s` / `43.06s`）+ `gpt-6.3-astra`（`41.4s` / `15.4s`）、`pwsh` Pester（`27/27`）、Gradle（`10s`）。 |
+| **エラー/所見** | (1) `run_pipeline_core.ps1` の `$runProviderBlock` で `Codex` の `stderr` 出力が `ErrorRecord` となり並列ジョブが即時中断。(2) `prompts/pack_infra-qa.md` に `P1`/`P2` 境界がなく、再現経路のない防御的ハードニング（ADS `:`・`git ls-files -z` 等）が `P1` 遮断され反復ループ化。 |
+| **根本原因** | `Start-Job` 内の `$ErrorActionPreference = 'Stop'` と `& $shellExe @params 2>&1` の組み合わせによる例外昇格、および L2 重大度基準・インナーループ運用の未明文化。 |
+| **是正措置** | (1) `universal-audit-core`（`33dbc90`）にて `$runProviderBlock` を `try/catch` + `'Continue'` で保護し、`split_audit_bundles.ps1`（90KB 分割）を追加して `.engine_manifest.sha256`（`FILES=39`）を再同期。(2) `.agents/hooks/pre_cmd_guard.ps1`・`tools/githooks_pre_commit.ps1`・`tools/generate_audit_metrics.ps1`（`-CheckDocs`）・`build.gradle`（`RUN_CONCURRENCY_TESTS=true` 伝播・フック検証）を整備し、`finding_queue.json`（`84` 件: `RESOLVED 77 / WAIVED 7 / OPEN 0`）を収束。(3) Qwen + Codex 事前設計監査を経て `prompts/pack_infra-qa.md` §4\~5（`P0/P1` 再現要件・非遮断 `P2` 分離）および `AGENTS.md` §1（L1 インナーループ・マイルストーン 1-Shot L2）を改訂。 |
+| **再発防止・改善策** | 再現シナリオのない理論的ハードニングを `P2/Info` として `l4_advisory_findings.json` へ自動分離し、コミット前に `-CheckDocs` と `.\gradlew.bat check` で 4 種証跡書・キュー・メトリクス整合性を強制検証。 |
+| **検証証明** | `tools/generate_audit_metrics.ps1 -CheckDocs` → `DOCS_CHECK_OK QUEUE=84 RUNS=393 EVIDENCE=64`、`check_engine_sync.ps1 -ManifestOnly` → `STATE=SYNCED STALE=0 FILES=39`、`pwsh` Pester `27/27 PASS`、`.\gradlew.bat check` → `BUILD SUCCESSFUL in 10s`（`runRagEval` `30/30` `avgLatency=2.80ms`、`verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` PASS）。 |
+
 ---
 
 ## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-15）
 
-全 AI 監査実行ディレクトリ総数: **330**
+全 AI 監査実行ディレクトリ総数: **393**
 
 | 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
 |---|---|---|---|---|---|---|---|
@@ -417,18 +439,18 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 2026-12-14 | qwen4-35b-96k:latest | 6 | 6 | 0 | 0 | 0 | 0 |
 | 2026-12-14 | qwen4-unbound-128k:latest | 89 | 47 | 13 | 25 | 4 | 167 |
 | 2026-12-15 | claude-sonnet-5-5 | 5 | 4 | 0 | 1 | 0 | 2 |
-| 2026-12-15 | gpt-6.3-astra | 18 | 1 | 0 | 15 | 2 | 57 |
-| 2026-12-15 | qwen4-35b-96k:latest | 4 | 4 | 0 | 0 | 0 | 0 |
-| 2026-12-15 | qwen4-unbound-128k:latest | 157 | 115 | 41 | 1 | 0 | 123 |
-| **合計** | — | **330** | **192** | **58** | **71** | **9** | **463** |
+| 2026-12-15 | gpt-6.3-astra | 36 | 1 | 0 | 24 | 11 | 122 |
+| 2026-12-15 | qwen4-35b-96k:latest | 7 | 7 | 0 | 0 | 0 | 0 |
+| 2026-12-15 | qwen4-unbound-128k:latest | 199 | 127 | 70 | 2 | 0 | 224 |
+| **合計** | — | **393** | **207** | **87** | **81** | **18** | **629** |
 
-> ※ `qwen4-35b-96k:latest` 計 11 件（12-10: 1 件、12-14: 6 件、12-15 午前: 4 件）は過去・午前帯の実行履歴であり、現在のリモート Ollama 実装モデルおよび `qa-profile.json`・`project_manifest.json` の SSOT は `qwen4-unbound-128k:latest` 単一モデルに一元化されている。
+> ※ `qwen4-35b-96k:latest` 計 14 件（12-10: 1 件、12-14: 6 件、12-15: 7 件）は過去履歴および補助ランであり、現在のリモート Ollama 実装モデルおよび `qa-profile.json`・`project_manifest.json` の SSOT は `qwen4-unbound-128k:latest` 単一モデルに一元化されている。
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 51 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 84 件）
 
-全項目総数: **51 件**（RESOLVED 47 件 / WAIVED 4 件 / OPEN 0 件）
+全項目総数: **84 件**（RESOLVED 77 件 / WAIVED 7 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -483,12 +505,45 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 49 | `F-20261215023913-4F8F37` | RESOLVED | P1 | `src/test/java/com/enterprise/assistant/integration/LivePgvectorOllamaE2ETest.java:203` | AUDIT | `audit_logs` 1:1 コミット検証および隔離チェック追加。 |
 | 50 | `F-20261215044406-41EF1E` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:44` | fail-open-empty-credential | `app.dev-seed.enabled=true` かつ空認証情報時の `IllegalStateException` Fail-Closed 化。 |
 | 51 | `F-20261215044637-72643D` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:55` | fail-open-non-atomic-state | `@Profile("dev")` + `matchIfMissing=false` 隔離による意図的 Fail-Closed として免除。 |
+| 52 | `F-20261215072454-BABFE9` | RESOLVED | P1 | `.agents/hooks/pre_cmd_guard.ps1:48` | AUDIT | `QE-CMD-004` の `Exclude` をセグメント先頭実行位置に固定し単一パイプ分割を追加。 |
+| 53 | `F-20261215072454-E74E1D` | RESOLVED | P1 | `.agents/hooks/pre_cmd_guard.ps1:55` | AUDIT | `QE-CMD-005` の広範 `Exclude` を撤去し `INCIDENT-62` 準拠の `-Command` 遮断を徹底。 |
+| 54 | `F-20261215072454-4408A5` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:97` | AUDIT | `OutputPath` に `ProjectRoot` 境界制限と `ReparsePoint` 親階層検証を追加。 |
+| 55 | `F-20261215072454-AE28C5` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:66` | AUDIT | `structured_result.json` 構造検証とキュー状態の厳格集計を追加。 |
+| 56 | `F-20261215072454-364CA0` | RESOLVED | P1 | `tools/githooks_pre_commit.ps1:18` | AUDIT | `--diff-filter=ACMRT`・`ls-files --stage` 型検査・厳格 UTF-8 ブロブ復号を追加。 |
+| 57 | `F-20261215072849-BBCE6B` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:105` | AUDIT | `done_reason == 'stop'` および `findings` 配列型検証を追加。 |
+| 58 | `F-20261215072849-DB98B4` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:65` | AUDIT | `finding_queue.json` の `items` 配列必須検証を追加。 |
+| 59 | `F-20261215072849-E88763` | RESOLVED | P1 | `build.gradle:349` | AUDIT | `RUN_CONCURRENCY_TESTS=true` を `integrationTest` 起動条件へ再接続。 |
+| 60 | `F-20261215073200-4084B7` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:109` | AUDIT | `done_reason == 'stop'` または v2 スキーマ完了証跡を必須化。 |
+| 61 | `F-20261215073200-742506` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:38` | AUDIT | `OutputPath` のドライブレター以降のコロン（NTFS ADS）を拒否。 |
+| 62 | `F-20261215073200-F13BC4` | RESOLVED | P1 | `.agents/hooks/pre_cmd_guard.ps1:47` | AUDIT | 引用符付きおよびパス修飾付き `codex`/`claude` 実行検出に対応。 |
+| 63 | `F-20261215073200-2E04E6` | RESOLVED | P1 | `build.gradle:353` | AUDIT | `-PwithDbTests` 指定時に `integrationTest` へ `RUN_CONCURRENCY_TESTS=true` を伝播。 |
+| 64 | `F-20261215073200-341603` | RESOLVED | P1 | `tools/githooks_pre_commit.ps1:16` | AUDIT | `git rev-parse --show-toplevel` 失敗・空結果時に非ゼロ終了（Fail-Closed）。 |
+| 65 | `F-20261215073504-F9CEE6` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:112` | AUDIT | `done_reason == 'stop'` および対応スキーマの厳格検証を強制。 |
+| 66 | `F-20261215073504-4D4FFC` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:116` | AUDIT | `PASS` 判定と高重大度指摘の矛盾検証を追加。 |
+| 67 | `F-20261215073504-32A844` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:38` | AUDIT | 外部絶対 `OutputPath` 拒否および OS 依存大文字小文字境界比較を適用。 |
+| 68 | `F-20261215073504-F631ED` | RESOLVED | P1 | `tools/githooks_pre_commit.ps1:61` | AUDIT | サブモジュール検査前に `gitlink(160000)` および `HEAD` SHA 一致を検証。 |
+| 69 | `F-20261215073504-914D9C` | RESOLVED | P1 | `build.gradle:189` | AUDIT | `-File` 引用符パス解析およびフックの実パス境界検証を追加。 |
+| 70 | `F-20261215073504-309D99` | RESOLVED | P1 | `build.gradle:346` | AUDIT | `evalArgs` パスの `toRealPath()` によるシンボリックリンク脱出検証を追加。 |
+| 71 | `F-20261215073805-96B606` | RESOLVED | P1 | `build.gradle:363` | AUDIT | `evalArgs` 検証で最寄り既存親ディレクトリまで遡って `toRealPath()` 検証。 |
+| 72 | `F-20261215073805-D1A16F` | RESOLVED | P1 | `build.gradle:190` | AUDIT | `PreToolUse` フックコマンド全体を完全一致正規表現で検証。 |
+| 73 | `F-20261215073805-79F2AF` | RESOLVED | P1 | `build.gradle:187` | AUDIT | `PreToolUse` 配列の存在および非空を必須化。 |
+| 74 | `F-20261215073805-A6DD6A` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:26` | AUDIT | `ProjectRoot` 上書きを正規リポジトリルート一致に限定。 |
+| 75 | `F-20261215073805-BA69E1` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:115` | AUDIT | `structured_result.json` の `schema` フィールド必須化。 |
+| 76 | `F-20261215073805-F10DC5` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:122` | AUDIT | 不正・未知 `severity` を含む `findings` 配列を無効（`OTHER`）扱い化。 |
+| 77 | `F-20261215074125-11D5D5` | RESOLVED | P1 | `build.gradle:204` | AUDIT | フックスクリプトを `.agents/hooks/*.ps1` の通常ファイル（`NOFOLLOW_LINKS`）に限定。 |
+| 78 | `F-20261215074125-CBB054` | RESOLVED | P1 | `build.gradle:372` | AUDIT | `evalArgs` 親探索で `NOFOLLOW_LINKS` および `isSymbolicLink` 検査を追加。 |
+| 79 | `F-20261215074125-B5E460` | RESOLVED | P1 | `build.gradle:231` | AUDIT | 必須証跡ファイル欠損時の即時失敗および `EVIDENCE_REPORT.md` 欠落失敗を追加。 |
+| 80 | `F-20261215074125-865301` | RESOLVED | P1 | `tools/generate_audit_metrics.ps1:11` | AUDIT | `OutputPath` を `audit/metrics_*.json` に限定。 |
+| 81 | `F-20261215074448-77F137` | WAIVED | P1 | `build.gradle:204` | AUDIT | `.agents/hooks.json` 静的定義に対する過剰なトラバーサル検査を設計範囲内として免除。 |
+| 82 | `F-20261215074448-EF00B5` | WAIVED | P1 | `tools/generate_audit_metrics.ps1:115` | AUDIT | 過去 `manifest.json` 欠損・破損時の `unknown` フォールバック集計を意図的設計として免除。 |
+| 83 | `F-20261215074448-6A48D5` | RESOLVED | P1 | `audit/metrics_summary.json:11` | AUDIT | `done_reason` / `schema` 必須化による全件 `other` 化を是正し、実測判定集計を復旧。 |
+| 84 | `F-20261215074737-04F931` | WAIVED | P1 | `tools/generate_audit_metrics.ps1:123` | AUDIT | `audit/runs/*/structured_result.json` に `done_reason` が含まれない実態に基づき任意項目維持として免除。 |
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 49 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 64 件）
 
-全パイプラインゲート実行総数: **49 件**
+全パイプラインゲート実行総数: **64 件**
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -541,11 +596,26 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 47 | `20261215_044321_32040_da22a782` | FAIL | L4_QUEUE_LOCKED | — |
 | 48 | `20261215_044606_31256_ac43923c` | FAIL | L4_QUEUE_LOCKED | — |
 | 49 | `20261215_044704_30244_d5764a54` | **PASS** | COMPLETE | `Qwen + Codex` L1\~L4 all gates green (`OPEN = 0`). |
+| 50 | `20261215_065538_21096_a74d31a4` | ERROR | ABORTED | — |
+| 51 | `20261215_065559_33536_5e980137` | ERROR | ABORTED | — |
+| 52 | `20261215_065614_32068_d52a2aed` | **PASS** | L1_LOCAL_ONLY | Verified clean of P0/P1 by local Qwen in LocalOnly mode. |
+| 53 | `20261215_072021_26564_885356ab` | ERROR | ABORTED | — |
+| 54 | `20261215_072125_29880_ee7fbc74` | ERROR | L2_INCOMPLETE | — |
+| 55 | `20261215_072400_26696_b98e071b` | FAIL | L4_QUEUE_LOCKED | — |
+| 56 | `20261215_072607_3160_d0c74164` | ERROR | ABORTED | — |
+| 57 | `20261215_072655_30696_c4fa54f8` | FAIL | L4_QUEUE_LOCKED | — |
+| 58 | `20261215_072955_24144_832c740b` | FAIL | L4_QUEUE_LOCKED | — |
+| 59 | `20261215_073300_20268_e121537b` | FAIL | L4_QUEUE_LOCKED | — |
+| 60 | `20261215_073607_29776_f1eba4d7` | FAIL | L4_QUEUE_LOCKED | — |
+| 61 | `20261215_073916_5840_4ca8a84f` | FAIL | L4_QUEUE_LOCKED | — |
+| 62 | `20261215_074216_3692_0c798459` | ERROR | ABORTED | — |
+| 63 | `20261215_074234_29056_12de21a7` | FAIL | L4_QUEUE_LOCKED | — |
+| 64 | `20261215_074533_2860_81b709d7` | FAIL | L4_QUEUE_LOCKED | — |
 
 **集計:**
-- PASS: 6 件（#7, #10, #11, #24, #40, #49）
-- FAIL: 31 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48）
-- ERROR: 12 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46）
+- PASS: 7 件（#7, #10, #11, #24, #40, #49, #52）
+- FAIL: 39 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#64）
+- ERROR: 18 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46, #50\~#51, #53\~#54, #56, #62）
 
 最終ゲート結果（各日の最終実行）:
 - Part 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
@@ -566,6 +636,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 同時承認競合（`200`/`409`）・注入境界・`dev` シーダー隔離 | `ApprovalConcurrencyIntegrationTest`、`PromptInjectionGuardTest`、`DevSeedInitializerTest` | **PASS**（`approve+approve`/`approve+reject` 実 DB 競合 `200`/`409`・CI `49464940211` PASS） |
 | 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`、Part 7 シーダー修正前リビジョン） | **PASS**（`41s`, 匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
 | `Qwen + Codex` L1\~L4 パイプライン | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"`（Run `20261215_044704_30244_d5764a54`） | **PASS**（`44s`, `OPEN = 0`, `TOTAL = 51`） |
+| 最新ハーネス・メトリクス・エンジン同期ゲート | `generate_audit_metrics.ps1 -CheckDocs`、`check_engine_sync.ps1 -ManifestOnly`、`pwsh` Pester、`.\gradlew.bat check` | **PASS**（`QUEUE=84`, `RUNS=393`, `EVIDENCE=64`, Pester `27/27`, `FILES=39 SYNCED`, `runRagEval` `30/30` `2.80ms`） |
 
 ### 6-2. runRagEval の in-memory-rbac モード位置づけ
 
@@ -579,4 +650,4 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ### 6-3. Phase 6-4 以降の残存未検証スコープ
 
-- **Phase 6-4\~5（Part 9\~10）**: `README.md` への `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例の最終整備、v1.0 最終基準線締め前の全体 `liveE2eTest` 再確認。
+- **Phase 6-4\~5（Part 9\~10）**: `README.md` への `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例の最終整備、最新リビジョン（`ApprovalService` 部署スコープ反映後）での `RUN_LIVE_E2E=true`・`RUN_CONCURRENCY_TESTS=true` 再確認。

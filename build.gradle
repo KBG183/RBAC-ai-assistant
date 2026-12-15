@@ -34,8 +34,25 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		excludeTags 'db'
+	}
 	exclude '**/LivePgvectorOllamaE2ETest.class'
+}
+
+tasks.register('integrationTest', Test) {
+	group = 'verification'
+	description = 'Runs DB-dependent integration tests tagged with @Tag("db").'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'db'
+	}
+	exclude '**/LivePgvectorOllamaE2ETest.class'
+	if (project.hasProperty('withDbTests')) {
+		environment 'RUN_CONCURRENCY_TESTS', 'true'
+	}
+	shouldRunAfter tasks.named('test')
 }
 
 tasks.register('liveE2eTest', Test) {
@@ -166,15 +183,34 @@ tasks.register('verifyConfigConsistency') {
 			throw new GradleException("Config consistency failed: invalid project_meta.id '${projectId}'.")
 		}
 
-		hooks?.'quality-engine-harness'?.'PreToolUse'?.each { entry ->
-			entry?.hooks?.each { h ->
+		def projectRootReal = projectDir.toPath().toRealPath()
+		def preToolUse = hooks?.'quality-engine-harness'?.'PreToolUse'
+		if (!(preToolUse instanceof List) || preToolUse.isEmpty()) {
+			throw new GradleException("Config consistency failed: missing or empty PreToolUse hooks in .agents/hooks.json.")
+		}
+		def hookCmdPattern = ~/^(?:powershell|pwsh)(?:\.exe)?\s+-NoProfile\s+-NonInteractive\s+-ExecutionPolicy\s+Bypass\s+-File\s+(?:"([^"]+)"|'([^']+)'|([^\s"']+))$/
+		preToolUse.each { entry ->
+			if (!(entry?.hooks instanceof List) || entry.hooks.isEmpty()) {
+				throw new GradleException("Config consistency failed: empty hook list in .agents/hooks.json.")
+			}
+			entry.hooks.each { h ->
 				def cmd = h?.command?.toString() ?: ''
-				def m = (cmd =~ /-File\s+([^\s"']+)/)
-				if (m.find()) {
-					def scriptPath = m.group(1)
-					if (!file(scriptPath).exists()) {
-						throw new GradleException("Config consistency failed: hook script not found at '${scriptPath}'.")
-					}
+				def m = (cmd =~ hookCmdPattern)
+				if (!m.matches()) {
+					throw new GradleException("Config consistency failed: unrecognized hook command format '${cmd}'.")
+				}
+				def scriptPath = m.group(1) ?: (m.group(2) ?: m.group(3))
+				def normHookPath = scriptPath.replace('\\', '/')
+				if (!normHookPath.startsWith('.agents/hooks/') || !normHookPath.endsWith('.ps1')) {
+					throw new GradleException("Config consistency failed: hook script '${scriptPath}' must reside under .agents/hooks/*.ps1.")
+				}
+				def scriptFile = file(scriptPath)
+				def scriptNio = scriptFile.toPath()
+				if (!java.nio.file.Files.isRegularFile(scriptNio, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+					throw new GradleException("Config consistency failed: hook script not a regular file at '${scriptPath}'.")
+				}
+				if (!scriptNio.toRealPath().startsWith(projectRootReal)) {
+					throw new GradleException("Config consistency failed: hook script '${scriptPath}' escapes repository root.")
 				}
 			}
 		}
@@ -197,37 +233,117 @@ tasks.register('verifyConfigConsistency') {
 		def queueFile = file('audit/finding_queue.json')
 		def detailedReport = file('docs/EVIDENCE_REPORT_DETAILED.md')
 		def summaryReport = file('docs/EVIDENCE_REPORT.md')
-		if (queueFile.exists() && detailedReport.exists()) {
-			def queueJson = slurper.parse(queueFile, 'UTF-8')
-			int actualQueueCount = (queueJson?.items instanceof List) ? queueJson.items.size() : 0
-			def detailedText = detailedReport.getText('UTF-8')
-			def countMatcher = (detailedText =~ /全項目総数:\s*\*\*(\d+)\s*件\*\*/)
-			if (!countMatcher.find()) {
-				throw new GradleException("Config consistency failed: missing '全項目総数: **N 件**' in docs/EVIDENCE_REPORT_DETAILED.md.")
-			}
-			int detailedCount = Integer.parseInt(countMatcher.group(1))
-			if (detailedCount != actualQueueCount) {
-				throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §4 (${detailedCount}).")
-			}
-			def tocMatcher = (detailedText =~ /`audit\/finding_queue\.json`\s*全\s*(\d+)\s*件/)
-			if (!tocMatcher.find()) {
-				throw new GradleException("Config consistency failed: missing §1 TOC finding_queue.json count in docs/EVIDENCE_REPORT_DETAILED.md.")
-			}
-			int tocCount = Integer.parseInt(tocMatcher.group(1))
-			if (tocCount != actualQueueCount) {
-				throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §1 TOC (${tocCount}).")
-			}
-			if (summaryReport.exists()) {
-				def summaryText = summaryReport.getText('UTF-8')
-				def sumMatcher = (summaryText =~ /`finding_queue\.json`\s*(\d+)\s*件台帳/)
-				if (sumMatcher.find()) {
-					int summaryCount = Integer.parseInt(sumMatcher.group(1))
-					if (summaryCount != actualQueueCount) {
-						throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT.md (${summaryCount}).")
-					}
+		if (!queueFile.exists() || !detailedReport.exists() || !summaryReport.exists()) {
+			throw new GradleException("Config consistency failed: missing required canonical file (finding_queue.json / EVIDENCE_REPORT_DETAILED.md / EVIDENCE_REPORT.md).")
+		}
+		def queueJson = slurper.parse(queueFile, 'UTF-8')
+		if (!(queueJson?.items instanceof List)) {
+			throw new GradleException("Config consistency failed: malformed finding_queue.json (missing items list).")
+		}
+		int actualQueueCount = queueJson.items.size()
+		def detailedText = detailedReport.getText('UTF-8')
+		def countMatcher = (detailedText =~ /全項目総数:\s*\*\*(\d+)\s*件\*\*/)
+		if (!countMatcher.find()) {
+			throw new GradleException("Config consistency failed: missing '全項目総数: **N 件**' in docs/EVIDENCE_REPORT_DETAILED.md.")
+		}
+		int detailedCount = Integer.parseInt(countMatcher.group(1))
+		if (detailedCount != actualQueueCount) {
+			throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §4 (${detailedCount}).")
+		}
+		def tocMatcher = (detailedText =~ /`audit\/finding_queue\.json`\s*全\s*(\d+)\s*件/)
+		if (!tocMatcher.find()) {
+			throw new GradleException("Config consistency failed: missing §1 TOC finding_queue.json count in docs/EVIDENCE_REPORT_DETAILED.md.")
+		}
+		int tocCount = Integer.parseInt(tocMatcher.group(1))
+		if (tocCount != actualQueueCount) {
+			throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §1 TOC (${tocCount}).")
+		}
+		def summaryText = summaryReport.getText('UTF-8')
+		def sumMatcher = (summaryText =~ /`finding_queue\.json`\s*(\d+)\s*件台帳/)
+		if (!sumMatcher.find()) {
+			throw new GradleException("Config consistency failed: missing finding_queue.json count in docs/EVIDENCE_REPORT.md.")
+		}
+		int summaryCount = Integer.parseInt(sumMatcher.group(1))
+		if (summaryCount != actualQueueCount) {
+			throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT.md (${summaryCount}).")
+		}
+			def detailedKo = file('docs/EVIDENCE_REPORT_DETAILED_KO.md')
+			if (detailedKo.exists()) {
+				def koText = detailedKo.getText('UTF-8')
+				def koTocMatcher = (koText =~ /`audit\/finding_queue\.json`[ \t]*\uC804\uCCB4[ \t]*(\d+)\uAC74/)
+				if (!koTocMatcher.find()) {
+					throw new GradleException("Config consistency failed: missing S1 TOC finding_queue.json count in docs/EVIDENCE_REPORT_DETAILED_KO.md.")
+				}
+				int koTocCount = Integer.parseInt(koTocMatcher.group(1))
+				if (koTocCount != actualQueueCount) {
+					throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED_KO.md TOC (${koTocCount}).")
+				}
+				def koSec4Matcher = (koText =~ /\uC804\uCCB4[ \t]*\uD56D\uBAA9[ \t]*\uCD1D\uC218:[ \t]*\*\*(\d+)\uAC74\*\*/)
+				if (!koSec4Matcher.find()) {
+					throw new GradleException("Config consistency failed: missing S4 total count in docs/EVIDENCE_REPORT_DETAILED_KO.md.")
+				}
+				int koSec4Count = Integer.parseInt(koSec4Matcher.group(1))
+				if (koSec4Count != actualQueueCount) {
+					throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED_KO.md S4 (${koSec4Count}).")
 				}
 			}
-		}
+			def summaryKo = file('docs/EVIDENCE_REPORT_KO.md')
+			if (summaryKo.exists()) {
+				def koSumText = summaryKo.getText('UTF-8')
+				def koSumMatcher = (koSumText =~ /`finding_queue\.json`[ \t]*(\d+)\uAC74/)
+				if (!koSumMatcher.find()) {
+					throw new GradleException("Config consistency failed: missing finding_queue.json count in docs/EVIDENCE_REPORT_KO.md.")
+				}
+				int koSumCount = Integer.parseInt(koSumMatcher.group(1))
+				if (koSumCount != actualQueueCount) {
+					throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_KO.md (${koSumCount}).")
+				}
+			}
+
+			// Local-only audit/runs & audit/evidence count checks (directories are gitignored in CI)
+			def runsDir = file('audit/runs')
+			if (runsDir.exists() && runsDir.isDirectory()) {
+				def runFiles = runsDir.listFiles()
+				if (runFiles == null) {
+					throw new GradleException("Config consistency failed: unable to enumerate audit/runs directory.")
+				}
+				int actualRunsCount = runFiles.count { it.isDirectory() }
+				def s3Matcher = (detailedText =~ /全 AI 監査実行ディレクトリ総数:\s*\*\*(\d+)\*\*/)
+				if (!s3Matcher.find()) {
+					throw new GradleException("Config consistency failed: missing S3 audit/runs count in docs/EVIDENCE_REPORT_DETAILED.md.")
+				}
+				int docRunsCount = Integer.parseInt(s3Matcher.group(1))
+				if (actualRunsCount < docRunsCount) {
+					throw new GradleException("Config consistency failed: audit/runs count (${actualRunsCount}) < docs/EVIDENCE_REPORT_DETAILED.md S3 (${docRunsCount}).")
+				}
+			}
+			def evDir = file('audit/evidence')
+			if (evDir.exists() && evDir.isDirectory()) {
+				def evFiles = evDir.listFiles()
+				if (evFiles == null) {
+					throw new GradleException("Config consistency failed: unable to enumerate audit/evidence directory.")
+				}
+				int actualEvCount = evFiles.size()
+				def s5Matcher = (detailedText =~ /`?audit\/evidence\/\*`?:\s*(\d+)\s*件/)
+				if (!s5Matcher.find()) {
+					throw new GradleException("Config consistency failed: missing S5 audit/evidence count in docs/EVIDENCE_REPORT_DETAILED.md.")
+				}
+				int docEvCount = Integer.parseInt(s5Matcher.group(1))
+				if (actualEvCount < docEvCount) {
+					throw new GradleException("Config consistency failed: audit/evidence count (${actualEvCount}) < docs/EVIDENCE_REPORT_DETAILED.md S5 (${docEvCount}).")
+				}
+			}
+			// Cross-check Part 8 completion state between AGENTS.md and docs/EVIDENCE_REPORT.md
+			def agentsFile = file('AGENTS.md')
+			if (agentsFile.exists() && summaryReport.exists()) {
+				def agentsText = agentsFile.getText('UTF-8')
+				def sumText = summaryReport.getText('UTF-8')
+				boolean evSaysPart8Done = (sumText =~ /\*\*完了\*\*.*Phase 6-3/).find()
+				boolean agentsSaysPart8Pending = (agentsText =~ /\*\*Part 8\*\*\s*\|\s*\*\*進行中\*\*/).find()
+				if (evSaysPart8Done && agentsSaysPart8Pending) {
+					throw new GradleException("Config consistency failed: Part 8 status conflict between AGENTS.md (in progress) and docs/EVIDENCE_REPORT.md (done).")
+				}
+			}
 	}
 }
 
@@ -247,10 +363,27 @@ tasks.register('runRagEval', JavaExec) {
 		def allowedMode = ~/^--mode=in-memory-rbac$/
 		def allowedOutput = ~/^--output-(?:json|md)=build\/reports\/rag-eval\/[A-Za-z0-9_.\-\/]+$/
 		def parsedArgs = project.property('evalArgs').toString().trim().split(/\s+/).findAll { !it.isEmpty() }
+		def rootReal = projectDir.toPath().toRealPath()
 		parsedArgs.each { token ->
 			def ok = (token ==~ allowedDataset) || (token ==~ allowedMode) || (token ==~ allowedOutput)
 			if (!ok || token.contains('..')) {
 				throw new GradleException("Invalid or unconfined evalArgs token: '${token}'")
+			}
+			if (token.startsWith('--dataset=') || token.startsWith('--output-')) {
+				def rel = token.substring(token.indexOf('=') + 1)
+				if (!rel.startsWith('classpath:')) {
+					def p = file(rel).toPath().toAbsolutePath().normalize()
+					if (!p.startsWith(rootReal)) {
+						throw new GradleException("Unconfined evalArgs path '${rel}'.")
+					}
+					def anc = p
+					while (anc != null && !java.nio.file.Files.exists(anc, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+						anc = anc.parent
+					}
+					if (anc == null || java.nio.file.Files.isSymbolicLink(anc) || !anc.toRealPath().startsWith(rootReal)) {
+						throw new GradleException("Symlink/reparse escape in evalArgs path '${rel}'.")
+					}
+				}
 			}
 		}
 		args = parsedArgs
@@ -259,4 +392,7 @@ tasks.register('runRagEval', JavaExec) {
 
 tasks.named('check') {
 	dependsOn 'runRagEval', 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
+	if (Boolean.parseBoolean(System.getenv('CI') ?: 'false') || Boolean.parseBoolean(System.getenv('RUN_CONCURRENCY_TESTS') ?: 'false') || project.hasProperty('withDbTests')) {
+		dependsOn 'integrationTest'
+	}
 }

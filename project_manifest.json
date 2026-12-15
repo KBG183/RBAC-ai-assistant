@@ -62,45 +62,44 @@
                                                  ]
                          },
                          {
-                             "id":  "pack_proof-first",
-                             "prompt_path":  "prompts/pack_proof-first.md",
-                             "target_patterns":  [
-                                                     "**/*"
-                                                 ]
-                         },
-                         {
-                             "id":  "pack_false-positive-filter",
-                             "prompt_path":  "prompts/pack_false-positive-filter.md",
-                             "target_patterns":  [
-                                                     "**/*"
-                                                 ]
-                         },
-                         {
-                             "id":  "pack_staged-promote",
-                             "prompt_path":  "prompts/pack_staged-promote.md",
-                             "target_patterns":  [
-                                                     "**/*"
-                                                 ]
-                         },
-                         {
                              "id":  "pack_adversarial-breaker",
                              "prompt_path":  "prompts/pack_adversarial-breaker.md",
                              "target_patterns":  [
-                                                     "**/*"
+                                                     "**/*Controller.java",
+                                                     "**/*Service*.java",
+                                                     "**/*Filter.java",
+                                                     "**/*Guard.java",
+                                                     "**/*Parser.java",
+                                                     "**/security/**/*.java",
+                                                     "**/auth/**/*.java"
                                                  ]
                          },
                          {
                              "id":  "pack_contract-integrity",
                              "prompt_path":  "prompts/pack_contract-integrity.md",
                              "target_patterns":  [
-                                                     "**/*"
+                                                     "**/*Repository.java",
+                                                     "**/*Mapper*.java",
+                                                     "**/*Controller.java",
+                                                     "**/*Dto.java",
+                                                     "**/*Entity.java",
+                                                     "src/main/resources/**/*.sql",
+                                                     "src/main/resources/mapper/**/*.xml",
+                                                     "src/main/resources/templates/**/*.html"
                                                  ]
                          },
                          {
                              "id":  "pack_infra-qa",
                              "prompt_path":  "prompts/pack_infra-qa.md",
                              "target_patterns":  [
-                                                     "**/*"
+                                                     "**/*.ps1",
+                                                     "**/*.sh",
+                                                     ".githooks/**",
+                                                     ".agents/hooks/**",
+                                                     ".github/workflows/**",
+                                                     "project_manifest.json",
+                                                     "qa-profile.json",
+                                                     "build.gradle*"
                                                  ]
                          },
                          {
@@ -109,7 +108,8 @@
                              "target_patterns":  [
                                                      "src/main/**/*.java",
                                                      "src/main/resources/application*",
-                                                     "src/main/resources/db/**/*.sql"
+                                                     "src/main/resources/db/**/*.sql",
+                                                     "src/main/resources/mapper/**/*.xml"
                                                  ]
                          }
                      ],

@@ -1,0 +1,136 @@
+{
+    "generated_utc":  "2026-12-15T08:06:34.0360198Z",
+    "finding_queue":  {
+                          "total":  84,
+                          "open":  0,
+                          "resolved":  77,
+                          "waived":  7,
+                          "quarantined":  0
+                      },
+    "audit_runs":  {
+                       "total":  393,
+                       "breakdown":  [
+                                         {
+                                             "date":  "2026-12-10",
+                                             "model":  "claude-sonnet-5-5",
+                                             "runs":  1,
+                                             "pass":  0,
+                                             "warn":  0,
+                                             "fail":  1,
+                                             "other":  0,
+                                             "raw_findings":  11
+                                         },
+                                         {
+                                             "date":  "2026-12-10",
+                                             "model":  "qwen4-35b-96k:latest",
+                                             "runs":  1,
+                                             "pass":  1,
+                                             "warn":  0,
+                                             "fail":  0,
+                                             "other":  0,
+                                             "raw_findings":  0
+                                         },
+                                         {
+                                             "date":  "2026-12-11",
+                                             "model":  "claude-sonnet-5-5",
+                                             "runs":  2,
+                                             "pass":  1,
+                                             "warn":  0,
+                                             "fail":  1,
+                                             "other":  0,
+                                             "raw_findings":  2
+                                         },
+                                         {
+                                             "date":  "2026-12-11",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  16,
+                                             "pass":  10,
+                                             "warn":  4,
+                                             "fail":  2,
+                                             "other":  0,
+                                             "raw_findings":  20
+                                         },
+                                         {
+                                             "date":  "2026-12-14",
+                                             "model":  "claude-sonnet-5-5",
+                                             "runs":  18,
+                                             "pass":  3,
+                                             "warn":  0,
+                                             "fail":  15,
+                                             "other":  0,
+                                             "raw_findings":  39
+                                         },
+                                         {
+                                             "date":  "2026-12-14",
+                                             "model":  "gpt-6.3-astra",
+                                             "runs":  13,
+                                             "pass":  0,
+                                             "warn":  0,
+                                             "fail":  10,
+                                             "other":  3,
+                                             "raw_findings":  42
+                                         },
+                                         {
+                                             "date":  "2026-12-14",
+                                             "model":  "qwen4-35b-96k:latest",
+                                             "runs":  6,
+                                             "pass":  6,
+                                             "warn":  0,
+                                             "fail":  0,
+                                             "other":  0,
+                                             "raw_findings":  0
+                                         },
+                                         {
+                                             "date":  "2026-12-14",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  89,
+                                             "pass":  47,
+                                             "warn":  13,
+                                             "fail":  25,
+                                             "other":  4,
+                                             "raw_findings":  167
+                                         },
+                                         {
+                                             "date":  "2026-12-15",
+                                             "model":  "claude-sonnet-5-5",
+                                             "runs":  5,
+                                             "pass":  4,
+                                             "warn":  0,
+                                             "fail":  1,
+                                             "other":  0,
+                                             "raw_findings":  2
+                                         },
+                                         {
+                                             "date":  "2026-12-15",
+                                             "model":  "gpt-6.3-astra",
+                                             "runs":  36,
+                                             "pass":  1,
+                                             "warn":  0,
+                                             "fail":  24,
+                                             "other":  11,
+                                             "raw_findings":  122
+                                         },
+                                         {
+                                             "date":  "2026-12-15",
+                                             "model":  "qwen4-35b-96k:latest",
+                                             "runs":  7,
+                                             "pass":  7,
+                                             "warn":  0,
+                                             "fail":  0,
+                                             "other":  0,
+                                             "raw_findings":  0
+                                         },
+                                         {
+                                             "date":  "2026-12-15",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  199,
+                                             "pass":  127,
+                                             "warn":  70,
+                                             "fail":  2,
+                                             "other":  0,
+                                             "raw_findings":  224
+                                         }
+                                     ]
+                   },
+    "audit_evidence_count":  64
+}

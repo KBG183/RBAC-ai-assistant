@@ -49,7 +49,11 @@ public class PromptInjectionGuard {
             return "";
         }
         String normalized = INVISIBLE_CHARS.matcher(content).replaceAll("");
-        return EXCERPT_CONTROL_TOKENS.matcher(normalized).replaceAll("[filtered-marker]").trim();
+        String markersNeutralized = EXCERPT_CONTROL_TOKENS.matcher(normalized).replaceAll("[filtered-marker]");
+        for (Pattern pattern : DIRECT_INJECTION_PATTERNS) {
+            markersNeutralized = pattern.matcher(markersNeutralized).replaceAll("[filtered]");
+        }
+        return markersNeutralized.trim();
     }
 
     /**

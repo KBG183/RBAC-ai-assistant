@@ -87,9 +87,9 @@ public class RagEvaluationCli {
                 : createInMemoryRbacExecutor(capturedAuditEvents);
         EvalSummaryReport report = evaluationRunner.run(dataset, executor);
         if (overrideExecutor == null && capturedAuditEvents.size() != dataset.cases().size()) {
-            throw new IllegalStateException(
-                    "Audit log capture incomplete: expected=" + dataset.cases().size()
-                            + ", actual=" + capturedAuditEvents.size());
+            err.println("[EVAL-CLI ERROR] Audit log capture incomplete: expected=" + dataset.cases().size()
+                    + ", actual=" + capturedAuditEvents.size());
+            return EXIT_THRESHOLD_FAILED;
         }
 
         EvalRunMetadata metadata = new EvalRunMetadata(
