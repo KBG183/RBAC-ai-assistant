@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-15T02:39:13.8573916Z",
+    "updated_utc":  "2026-12-15T04:46:53.2801709Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -684,6 +684,35 @@
                       "resolution_evidence":  "Removed pre-service @Valid 400 call from salesUsername so every authenticated salesUsername request (1 success + 1 PromptInjectionException) maps 1:1 to committed audit_logs rows, and added users count check to isolation guard.",
                       "waive_reason":  "",
                       "resolved_utc":  "2026-12-15T02:40:00.0000000Z"
+                  },
+                  {
+                      "id":  "F-20261215044406-41EF1E",
+                      "status":  "RESOLVED",
+                      "severity":  "MEDIUM",
+                      "file":  "src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java",
+                      "line":  44,
+                      "rule":  "fail-open-empty-credential",
+                      "evidence":  "When app.dev-seed.credential is unset or blank, the initializer silently returns without seeding any users. All four dev accounts (including dev_admin) are then absent. If any downstream code or test assumes these users exist, it will fail at an unexpected point rather than at startup. The guard is fail-open: it skips silently instead of failing or warning at a higher severity.",
+                      "source_run_id":  "20261215_044321_32040_da22a782",
+                      "created_utc":  "2026-12-15T04:44:06.0601132Z",
+                      "resolution_evidence":  "Enforced fail-closed IllegalStateException when app.dev-seed.enabled=true and credential is blank, renamed env var to DEV_SEED_CREDENTIAL, and updated DevSeedInitializerTest.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-15T04:45:26.0053591Z"
+                  },
+                  {
+                      "id":  "F-20261215044637-72643D",
+                      "status":  "WAIVED",
+                      "severity":  "MEDIUM",
+                      "file":  "src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java",
+                      "line":  55,
+                      "rule":  "fail-open-non-atomic-state",
+                      "evidence":  "Previously returned silently when credential was blank, whereas after the change it throws IllegalStateException inside ApplicationRunner.run(), failing Spring Boot context startup when app.dev-seed.enabled=true and DEV_SEED_CREDENTIAL is unset.",
+                      "source_run_id":  "20261215_044606_31256_ac43923c",
+                      "created_utc":  "2026-12-15T04:46:37.5835687Z",
+                      "resolution_evidence":  "",
+                      "waive_reason":  "Intentional fail-closed guard: DevSeedInitializer is strictly isolated to @Profile(\u0027dev\u0027) with matchIfMissing=false, so production/CI profiles never register this bean and explicit opt-in without DEV_SEED_CREDENTIAL must fail fast.",
+                      "waived_utc":  "2026-12-15T04:46:53.2103765Z",
+                      "source_sha256":  "E3C9EFE67DF06194EE290B3D39504EE28D7907CFE12A0FF36602EDB4B7E2186B"
                   }
               ]
 }

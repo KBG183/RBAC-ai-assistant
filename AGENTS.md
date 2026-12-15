@@ -20,14 +20,14 @@
 単一障害点および自己監査バイアスを排除するため、決定論的静的解析と多重AIによるFail-Closedパイプラインを `tools/universal-audit-core/run_pipeline_core.ps1` 経由で運用する：
 
 - **運用モード（Cross-Role Operation Modes）**:
-  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（Phase 3以降は `-IncludeClaude` 指定で `Claude` を追加）
-  - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Claude + Antigravity`
+  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）
+  - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Antigravity`（ユーザーの明示的な指示がある場合のみ `Claude` を追加）
 - **L0: 決定論的ゲート（`./gradlew check`）**:
   - コンパイル検証、JUnit 5単体/統合テスト、`verifyZeroKorean`、`verifySanitization` を実行。
 - **L1: 日常インナーループ（ローカル Qwen 単独）**:
   - 費用0円。`run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` または `audit_with_hermes.ps1` で反復実行。
-- **L2: マスターアウターゲート（既定 `Qwen + Codex`、`-IncludeClaude` 指定時に `Claude` を追加）**:
-  - Phase 3以降は `run_pipeline_core.ps1 -ManifestPath project_manifest.json -IncludeClaude` により `audit/finding_queue.json` と連動して1-Shot実行。
+- **L2: マスターアウターゲート（既定 `Qwen + Codex`、ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）**:
+  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動して `Qwen + Codex` の1-Shot実行を標準とする。
 - **L3: 実証引用・失敗テスト再現（Proof-First）**:
   - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
 - **L4: Fail-Closed判定および監査台帳保存**:
@@ -40,7 +40,7 @@
 ```mermaid
 flowchart LR
     A["L0: Deterministic Gate<br>(./gradlew check)"] --> B["L1: Inner Loop<br>(Local Qwen)"]
-    B --> C["L2: Independent Parallel<br>(Qwen + Codex, +Claude opt.)"]
+    B --> C["L2: Independent Parallel<br>(Qwen + Codex)"]
     C --> D["L3: Proof-First Rebuttal<br>(JUnit 5 / Cross-Judge)"]
     D --> E["L4: Fail-Closed Gate<br>(Evidence & Ledger)"]
 ```
@@ -57,8 +57,8 @@ flowchart LR
 | **Part 4** | **完了** | Phase 5-1: 30問評価セット & ランナー構築 | 部署遮断10問・役職遮断10問・出典精度10問の構造化データセット（`rag_eval_dataset_30.json`）、`EvalDatasetLoader` / `RagEvaluationRunner`、事前・事後 L0\~L4 クロス監査是正済み |
 | **Part 5** | **完了** | Phase 5-2: 自動評価計測 & エンジン還元 | 30問ベンチマーク実行、`universal-audit-core` AI/RAGルールパック追加 |
 | **Part 6** | **完了** | Phase 6-1: 実機 `pgvector` + `bge-m3` E2E | ローカル実機DB・Ollama疎通、`contextLoads`・`LivePgvectorOllamaE2ETest`・実機E2Eログ記録 |
-| **Part 7** | **予定** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 例外・同時実行テスト拡充、`./gradlew check` 全体収束 |
-| **Part 8** | **予定** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex + Claude 並列監査、`finding_queue.json` 登録 |
+| **Part 7** | **完了** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 同時承認競合（`200`/`409`）・プロンプト注入・境界テスト拡充、`@Profile("dev")` 冪等シーダー、`./gradlew check` 全体収束 |
+| **Part 8** | **進行中** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex 並列監査（ユーザー明示指示時のみ Claude 追加）、`finding_queue.json` 登録 |
 | **Part 9** | **予定** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
 | **Part 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・最終ゲートPASS |
 | **Part 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
@@ -66,4 +66,4 @@ flowchart LR
 | **Part 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、L0/L1/L2監査・是正 |
 | **Part 16\~17** | **予定** | Phase 8-1 (v1.2): デモWeb UI & SSEストリーミング | アカウント切替・SSEチャット・出典表示・HITL承認トレイ・監査ログ画面 |
 | **Part 18** | **予定** | Phase 8-2 (v1.2): 拡張評価セット計測 | RAG RBAC + Tool IDOR遮断・誤呼出検証の拡張評価実行・定量計測 |
-| **Part 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（必要時 `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |
+| **Part 19\~20** | **予定** | Phase 8-3 (v1.2): 最終全数監査 & リリース締め | `Qwen + Codex`（ユーザー明示指示時のみ `Claude`）全数監査、`OPEN = 0`、`README.md`・`docs/EVIDENCE_REPORT*.md` 最終化 |

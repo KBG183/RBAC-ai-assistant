@@ -1,6 +1,6 @@
 ﻿# プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 21 件台帳・`audit/evidence/*` 24 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 51 件台帳・`audit/evidence/*` 49 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
@@ -9,9 +9,9 @@
   2. 承認型実行 HITL（`approval_requests` の `PENDING` 起案と承認トランザクション）
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
-- **進捗状況（Part 6 / Phase 6-1 時点）**:
-  - **完了**: Phase 0（インフラ・Flyway DDL `V1__init.sql`・`universal-audit-core` 導入）、Phase 1（AI クライアント・文書登録・RAG 検索・堅牢化補完）、Phase 2（サーバー側 `AssistantUserPrincipal` 認証バインディング・`audit_logs` 全件記録）、Phase 3（HITL 承認ワークフロー：`approval_requests` 状態機械・起案者/承認者分離・悲観ロック・原子監査記録、CI 向け `pgvector` 実 DB 統合テスト追加）、Phase 4（Part 3: プロファイル切替 `ollama`/`openai`、`PromptInjectionGuard`、出典ページ・引用メタデータ整備）、Phase 5-1（Part 4: 30 問構造化評価データセット `rag_eval_dataset_30.json`・`EvalDatasetLoader`・`RagEvaluationRunner` 実装および単体テスト構築）、Phase 5-2（Part 5: `RagEvaluationCli`・`EvalReportFormatter`・Gradle `runRagEval` タスク・`CITE-02/04/06/08/10` 混在チャンク強化・`ai-rag-rbac` ルールパック還元・汎用エンジン L4/予算/キュー言語保護堅牢化）、Phase 6-1（Part 6: 実機 `pgvector` + `bge-m3` + `qwen4-unbound-128k` E2E 検証、文書 SSOT・`RUN_LIVE_E2E` 整合化、共用エンジン相対パス `Waive`・L2 重大度整合・文字種 CI ゲート是正）
-  - **残課題**: Phase 6-2\~5（Part 7\~10: 同時承認競合再現・プロンプトインジェクション実測・全数クロス監査・最終証跡確定）
+- **進捗状況（Part 7\~8 / Phase 6-2\~6-3 時点）**:
+  - **完了**: Phase 0\~5（Part 1\~5: 基盤・認証RBAC・HITL承認・モデル抽象化・30問評価・汎用エンジン還元）、Phase 6-1（Part 6: 実機 `pgvector` + `bge-m3` + `qwen4-unbound-128k` E2E・文書SSOT・共用エンジン堅牢化）、Phase 6-2（Part 7: `ApprovalConcurrencyIntegrationTest` 同時承認競合 `200`/`409` 実証・`PromptInjectionGuardTest`・2000文字マルチバイト境界・`@Profile("dev")` 冪等シーダー `DevSeedInitializer`・CI `49464940211` PASS）、Phase 6-3（Part 8: `Qwen + Codex` 既定体制統一・`ExtraForbiddenPattern1` / `F-20261215044406-41EF1E` 是正・`OPEN = 0`・パイプライン `PASS`）
+  - **残課題**: Phase 6-4\~5（Part 9\~10: `README.md` 構成図・API例最終整備・v1.0 最終基準線確定）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -39,6 +39,7 @@
 | **Part 5 / Phase 5-2・汎用エンジン還元** | `run_pipeline_core.ps1` で L2 幻影フィルタ後の P2 のみ `FAIL` が L4 で誤遮断される事象、セッション予算の単体呼出制限、およびキュー更新時の非対象文字混入リスク。 | `findings.Count -eq 0` の `FAIL` 判定処理、単体呼出デフォルト上限、キュー文字列エスケープ未適用。 | 生 `findings` 0 件の `FAIL` のみ遮断するよう是正、`$runId` 単位の予算管理（単体 `-1`）、`manage_finding_queue.ps1` `-SanitizeKorean`（`\uXXXX` 化）を実装。 | Pester `72/72 PASS`・`check_engine_sync.ps1` `STATE=SYNCED` |
 | **Part 6 補完 / 外部検収指摘是正・共用エンジン L2/パス堅牢化** | `manage_finding_queue.ps1` の `Get-TargetFileSha256` が相対パス `Waive` で `Join-Path ''` 例外終了、`pipeline_helpers.ps1` のセキュリティパターン不足、`run_pipeline_core.ps1` L2 の無条件遮断、および `RBAC-ai-assistant` 文書・`RUN_LIVE_E2E`・非公開表記不整合。 | 相対パス正規化・境界検査の欠如、パターン網羅不足、L2 重大度非分割、および Phase 6-1 完了後の文書・環境変数名同期漏れ。 | `GetUnresolvedProviderPathFromPSPath` + リポジトリ境界検査を実装、`Test-L2ProviderVerdictBlocking` 抽出（`HOLD`/空・全拒否 `FAIL` は Fail-Closed 維持）、区切り文字認識型パターン拡張、スクリプト文言の英語統一、`engine-ci.yml` 文字種ゲート追加、文書 SSOT 同期および `build.gradle` 旧環境変数表記遮断ゲート追加。 | Pester `104/104 PASS`、`check_engine_sync.ps1` `37/37 SYNCED`、`verify_sanitization.ps1` `FINDINGS=0`、`.\gradlew.bat check` `BUILD SUCCESSFUL`（`runRagEval` `30/30`） |
 | **Part 6 補完 / ハーネス・規約文書整合性是正** | `.agents/hooks/pre_cmd_guard.ps1:35-42` のラッパーパス誤記、`GEMINI.md`・`AGENTS.md` 間の L2 `-IncludeClaude` / L4 成果物 / 優先順位不整合、およびプロジェクト固有上書き未明記。 | フック案内パスと実パス（`tools/universal-audit-core/`）の乖離および規約文書間の単一情報源同期不足。 | `pre_cmd_guard.ps1` パス修正、`GEMINI.md` §1・§2 / `AGENTS.md` §0.4・§1・§2 統一、および Qwen 整合性監査指摘（`ADV-001`～`ADV-003`）反映。 | `.\gradlew.bat check` `BUILD SUCCESSFUL`（`runRagEval` `30/30`）、Qwen 整合性監査完了 |
+| **Part 7\~8 / `DevSeedInitializer`・L0/L4 是正 (`4556d18` 後続)** | `ExtraForbiddenPattern1` が `application-dev.yml`（`${DEV_SEED_PASSWORD:}`）および `DevSeedInitializer.java`（`seedPassword =`）を検出。また `F-20261215044406-41EF1E`（空認証情報の黙示スキップ）および `F-20261215044637-72643D`（逆方向警告）がキュー登録。 | 正規表現が `${VAR}` 形式以外の `password` 記述を遮断する仕様、および明示的有効化（`enabled=true`）時の fail-open 懸念。 | 環境変数・プロパティを `DEV_SEED_CREDENTIAL` / `credential` へ改名し、`seedCredential` 空時は `IllegalStateException` で Fail-Closed 化（`F-20261215044406-41EF1E` `RESOLVED`、`F-20261215044637-72643D` は `@Profile("dev")` + `matchIfMissing=false` 根拠で `WAIVED`）。L2 既定を `Qwen + Codex` へ統一。 | `.\gradlew.bat check --rerun-tasks` (`CI=true`, `31s`) & `run_pipeline_core.ps1` (`20261215_044704_30244_d5764a54`, `44s`) **`PASS`**（`OPEN = 0`） |
 
 ## 4. AI クロス監査・テスト実測メトリクス
 | 回次 / 対象 | モデル / ツール | 所要時間 / コスト | 入出力トークン / 速度 | 判定 / 主な結果 |
@@ -65,17 +66,18 @@
 | **Part 6 補完 / 修正・改善案 事前設計監査 (Qwen + Codex)** | `qwen4-unbound-128k:latest (IQ4_XS)` / `gpt-6.3-astra` | `55.95s` (Qwen) / `$0.044664` (Codex) | Qwen 入力 `2772` / 出力 `3276` (`78.1 tokens/s`) | **`FAIL`**（L2 空・全拒否 `FAIL` の fail-open 懸念、CWD/ルート仮定、`HOLD` 降格リスク、`token` 部分一致衝突を検出 → 実装前に全件反映） |
 | **Part 6 補完 / 事後 Qwen 監査・Pester・Gradle 決定論的ゲート** | `qwen4-unbound-128k:latest (IQ4_XS)` / Pester / Gradle | `37.79s` (Qwen) / `9s` (Gradle) | Qwen 入力 `5275` / 出力 `2732` (`77.3 tokens/s`) | **`PASS`**（`Get-TargetFileSha256` 欠陥 0 件・Pester `104/104 PASS`・`check_engine_sync.ps1` `37/37 SYNCED`・`.\gradlew.bat check` `runRagEval` `30/30` 全 PASS） |
 | **Part 6 補完 / 規約整合性監査 & P6-6 証跡初稿生成** | `qwen4-unbound-128k:latest (IQ4_XS)` / Gradle | `54.1s` + `29.99s` (Qwen) / `10s` (Gradle) | 監査 `5009` / `2932` (`77.1 tokens/s`)、初稿 `1263` / `2114` (`72 tokens/s`) | **`PASS`**（`ADV-001`～`ADV-003` 是正・`.\gradlew.bat check` `runRagEval` `30/30` 全 PASS） |
+| **Part 7 / 実行計画事前監査 (Qwen + Codex)** | `qwen4-unbound-128k:latest (IQ4_XS)` / `gpt-6.3-astra` | `59.26s` (Qwen) / `37.1s` (Codex) | Qwen 入力 `2366` / 出力 `3530` (`77.7 tokens/s`) | **改善点を計画へ反映**（事前 L0 基準線、HTTP `200/409` 実 DB 競合、`@Profile("dev")` Java シーダー、2000 文字マルチバイト境界） |
+| **Part 7 / `DevSeedInitializer` 事後 L1・選択 L2 監査 & CI (`4556d18`)** | `qwen4-unbound-128k:latest (IQ4_XS)` / `gpt-6.3-astra` / GitHub Actions | `33.2s` (Qwen) / `21.9s` (Codex) / `1m13s` (CI `49464940211`) | Qwen 入力 `1764` / 出力 `1496` (`78.8 tokens/s`) | **`PASS`**（`matchIfMissing=false`・`@Transactional`・個別 BCrypt salt 反映、`liveE2eTest` `41s` PASS、CI 緑） |
+| **Part 8 / `Qwen + Codex` 監査パイプライン (`20261215_044704_30244_d5764a54`)** | `run_pipeline_core.ps1` (`Qwen + Codex`, `-SkipBuild -Phase "PostDiff"`) + Gradle | `44s` (Pipeline) / `31s` (Gradle `CI=true`) | 5 ファイル・L1\~L4 実行 (`runRagEval` `30/30`, `avgLatency=2.77ms`) | **`PASS`**（`OPEN = 0`, `TOTAL = 51`、`verifySanitization`/`verifyZeroKorean` 全 PASS） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
-  - `.\gradlew.bat check --rerun-tasks`（`CI=true`, ローカル Docker `pgvector/pgvector:pg16` 稼働）→ `BUILD SUCCESSFUL in 29s`（`AiAssistantApplicationTests.contextLoads`, `PostgresRepositoryIntegrationTest`, `AiProfileConfigTest`, `runRagEval` `30/30`, `verifyConfigConsistency`, `verifySanitization`, `verifyZeroKorean`）
-  - `LivePgvectorOllamaE2ETest`（`RUN_LIVE_E2E=true`, 実機 `pgvector` + `bge-m3` 1024d + `qwen4-unbound-128k`）→ `BUILD SUCCESSFUL in 44s`（5 ケース実機質疑応答・RBAC 遮断・`audit_logs` 永続化検証 PASS）
-  - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath "project_manifest.json" -IncludeClaude -SkipBuild -Phase "PostDiff"` → **`VERIFICATION RESULT: PASS (All Gates Green)`**（`2m51s`, `OPEN = 0`, `TOTAL = 21`）
-  - 汎用エンジン Pester テスト（`engine.Core.Tests.ps1` 23 件 + `engine.Features.Tests.ps1` 49 件 = **`72/72 PASS`**）および `check_engine_sync.ps1 -ManifestOnly`（`STATE=SYNCED STALE=0 MODE=B FILES=37`）
-  - GitHub Actions `CI Quality Gate`（コミット `ceed17e` / Run `49220550153` / `1m14s`）および `Engine CI`（コミット `d36954f` / Run `49219993891`）→ `PostgresRepositoryIntegrationTest` を含む全ゲート PASS
-- **未検証（Phase 6-2 以降対象）**:
-  - 同時承認競合（2 件同時 approve → `200` / `409`）再現テストおよび Phase 6-2 境界補強（Part 7 で実施予定）。`runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク。
+  - `.\gradlew.bat check --rerun-tasks`（`CI=true`, ローカル Docker `pgvector/pgvector:pg16` 稼働）→ `BUILD SUCCESSFUL in 31s`（`ApprovalConcurrencyIntegrationTest` `200`/`409` 2 件、`PromptInjectionGuardTest`、`DevSeedInitializerTest`、`PostgresRepositoryIntegrationTest`、`runRagEval` `30/30`, `verifyConfigConsistency`, `verifySanitization`, `verifyZeroKorean`）
+  - `LivePgvectorOllamaE2ETest`（`RUN_LIVE_E2E=true`, 実機 `pgvector` + `bge-m3` 1024d + `qwen4-unbound-128k`、Part 7 シーダー最終修正前リビジョン）→ `BUILD SUCCESSFUL in 41s`（5 ケース実機質疑応答・RBAC 遮断・`audit_logs` 永続化検証 PASS）
+  - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath "project_manifest.json" -SkipBuild -Phase "PostDiff"`（`Qwen + Codex`）→ **`VERIFICATION RESULT: PASS (All Gates Green)`**（`44s`, `OPEN = 0`, `TOTAL = 51`）
+  - GitHub Actions `CI Quality Gate`（コミット `4556d18` / Run `49464940211` / `1m13s`）→ `PostgresRepositoryIntegrationTest`・`ApprovalConcurrencyIntegrationTest` を含む全ゲート PASS
+- **残検証（Phase 6-4\~5 対象）**:
+  - Part 9\~10 での `README.md` 構成図・API 例最終整備、および v1.0 最終基準線確定前の全体 `liveE2eTest` 再確認。`runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク。
 
-## 6. 次フェーズ以降の追加証跡計画（Part 7 \~ Part 10）
-- **Part 7（シードユーザー・実機 E2E・同時実行・注入防御実測）**: シードユーザー（`V2__seed.sql` または `dev` プロファイル）導入、`pgvector` + `bge-m3` + `qwen4-unbound-128k` 実機質疑応答ログ、同時承認競合（2 件同時 approve → `200` / `409`）再現結果、プロンプトインジェクション防御テスト結果を追記する。
-- **Part 9\~10（可視化・API 入出力例・表記統一）**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例を追記し、§4・`GEMINI.md` 内の Claude 実モデル名表記を `qa-profile.json` の実タグに合わせて最終確定する。
+## 6. 次フェーズ以降の追加証跡計画（Part 9 \~ Part 10）
+- **Part 9\~10（可視化・API 入出力例・v1.0 最終確定）**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例を `README.md` へ整備し、v1.0 最終基準線および 4 大整合性検証結果を確定する。

@@ -192,6 +192,34 @@ tasks.register('verifyConfigConsistency') {
 				}
 			}
 		}
+
+		// Guard against stale finding_queue.json count in primary evidence docs
+		def queueFile = file('audit/finding_queue.json')
+		def detailedReport = file('docs/EVIDENCE_REPORT_DETAILED.md')
+		def summaryReport = file('docs/EVIDENCE_REPORT.md')
+		if (queueFile.exists() && detailedReport.exists()) {
+			def queueJson = slurper.parse(queueFile, 'UTF-8')
+			int actualQueueCount = (queueJson?.items instanceof List) ? queueJson.items.size() : 0
+			def detailedText = detailedReport.getText('UTF-8')
+			def countMatcher = (detailedText =~ /全項目総数:\s*\*\*(\d+)\s*件\*\*/)
+			if (!countMatcher.find()) {
+				throw new GradleException("Config consistency failed: missing '全項目総数: **N 件**' in docs/EVIDENCE_REPORT_DETAILED.md.")
+			}
+			int detailedCount = Integer.parseInt(countMatcher.group(1))
+			if (detailedCount != actualQueueCount) {
+				throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT_DETAILED.md §4 (${detailedCount}).")
+			}
+			if (summaryReport.exists()) {
+				def summaryText = summaryReport.getText('UTF-8')
+				def sumMatcher = (summaryText =~ /`finding_queue\.json`\s*(\d+)\s*件台帳/)
+				if (sumMatcher.find()) {
+					int summaryCount = Integer.parseInt(sumMatcher.group(1))
+					if (summaryCount != actualQueueCount) {
+						throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT.md (${summaryCount}).")
+					}
+				}
+			}
+		}
 	}
 }
 

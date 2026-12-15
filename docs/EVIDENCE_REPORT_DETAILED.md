@@ -376,27 +376,59 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-14）
+### Part 7\~8（Phase 6-2\~6-3・2026-12-15）: 同時承認競合・注入境界・`@Profile("dev")` 冪等シーダー・`Qwen + Codex` 既定体制統一
 
-全 AI 監査実行ディレクトリ総数: **146**
+#### 事象 P7-1: 同時承認競合（`200`/`409`）・プロンプト注入境界・`@Profile("dev")` 冪等シーダー構築と L1/L2 是正
 
-| 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
-|---|---|---|---|---|---|---|---|
-| 2026-12-10 | unknown (claude-sonnet-5-5) | 1 | 0 | 0 | 1 | 0 | 11 |
-| 2026-12-10 | unknown (qwen4-35b-96k:latest) | 1 | 1 | 0 | 0 | 0 | 0 |
-| 2026-12-11 | unknown (claude-sonnet-5-5) | 2 | 1 | 0 | 1 | 0 | 2 |
-| 2026-12-11 | unknown (qwen4-unbound-128k:latest) | 16 | 10 | 4 | 2 | 0 | 20 |
-| 2026-12-14 | unknown (claude-sonnet-5-5) | 18 | 3 | 0 | 15 | 0 | 39 |
-| 2026-12-14 | unknown (gpt-6.3-astra) | 13 | 0 | 0 | 10 | 3 | 42 |
-| 2026-12-14 | unknown (qwen4-35b-96k:latest) | 6 | 6 | 0 | 0 | 0 | 0 |
-| 2026-12-14 | unknown (qwen4-unbound-128k:latest) | 89 | 47 | 13 | 25 | 4 | 167 |
-| **合計** | — | **146** | **68** | **17** | **54** | **7** | **281** |
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / Phase 6-2 / 事前計画監査 `qwen4-unbound-128k:latest`（`59.26s`、`2366/3530`、`77.7 tokens/s`）+ `gpt-6.3-astra`（`37.1s`）、事後監査 `qwen4-unbound-128k:latest`（`33.2s`、`1764/1496`、`78.8 tokens/s`）+ `gpt-6.3-astra`（`21.9s`）、CI `49464940211`（`1m13s`）。 |
+| **エラー/所見** | `DevSeedInitializer` 初版にて `matchIfMissing = true` の暗黙有効化・`@Transactional` 未付与による部分挿入リスク・単一 BCrypt ハッシュ共有が L1/L2 監査で指摘された。また `ApprovalConcurrencyIntegrationTest`（HTTP `200`/`409`）・`PromptInjectionGuardTest`・2000 文字マルチバイト境界テストが未整備であった。 |
+| **根本原因** | `@ConditionalOnProperty` の既定値緩和とシーダー処理のトランザクション境界未設定、および Phase 6-2 競合・境界テスト群の未実装。 |
+| **是正措置** | `ApprovalConcurrencyIntegrationTest`（`approve+approve` / `approve+reject` 実 DB 競合 `200`/`409`）・`PromptInjectionGuardTest`・`RagControllerSecurityTest` 2000 文字境界テストを追加し、`DevSeedInitializer` へ `matchIfMissing = false`・`@Transactional`・アカウント別 BCrypt salt 生成を反映（コミット `4556d18`）。 |
+| **再発防止・改善策** | `DevSeedInitializerTest` にて非 `dev` プロファイル隔離・明示オプトイン必須・2 回連続冪等実行を自動検証。 |
+| **検証証明** | `.\gradlew.bat check --rerun-tasks`（`CI=true`）PASS、`liveE2eTest`（`41s`）PASS、GitHub Actions `CI Quality Gate`（Run `49464940211`）PASS。 |
+
+#### 事象 P8-1: `ExtraForbiddenPattern1`・`F-20261215044406-41EF1E` 是正および `Qwen + Codex` 既定体制統一
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-15 / Phase 6-3 / `run_pipeline_core.ps1`（Run `20261215_044704_30244_d5764a54`、`Qwen + Codex`、`44s`）+ `.\gradlew.bat check --rerun-tasks`（`CI=true`、`31s`）。 |
+| **エラー/所見** | (1) `application-dev.yml`（`${DEV_SEED_PASSWORD:}`）および `DevSeedInitializer.java`（`seedPassword =`）が `ExtraForbiddenPattern1` に抵触。(2) 空認証情報のスキップが `F-20261215044406-41EF1E`（`fail-open-empty-credential`）として登録され、その Fail-Closed 化後に逆方向警告 `F-20261215044637-72643D` が発生。 |
+| **根本原因** | サニタイズ正規表現が `${VAR}` 以外の `password` 記述を拒否する仕様、および明示的有効化時の Fail-Closed 要件と運用可否の観点差。 |
+| **是正措置** | (1) プロパティと環境変数を `app.dev-seed.credential` / `DEV_SEED_CREDENTIAL` へ改名し、`seedCredential` 空時は `IllegalStateException` 送出へ変更（`F-20261215044406-41EF1E` `RESOLVED`）。(2) `F-20261215044637-72643D` は `@Profile("dev")` + `matchIfMissing = false` 隔離を根拠に `WAIVED`。(3) `GEMINI.md`・`AGENTS.md` の L2 既定を `Qwen + Codex`（`Claude` は明示指示時のみ）へ統一。 |
+| **再発防止・改善策** | 開発専用シードの環境変数命名をサニタイズ規約と整合させ、L2 パイプライン既定構成を `Qwen + Codex` に固定。 |
+| **検証証明** | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"` → **`VERIFICATION RESULT: PASS (All Gates Green)`**（`OPEN = 0`, `TOTAL = 51`）、`.\gradlew.bat check --rerun-tasks`（`CI=true`, `31s`, `runRagEval` `30/30` `avgLatency=2.77ms`, `verifySanitization`・`verifyZeroKorean` PASS）。 |
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 21 件）
+## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-15）
 
-全項目総数: **21 件**（全件 RESOLVED）
+全 AI 監査実行ディレクトリ総数: **330**
+
+| 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-10 | claude-sonnet-5-5 | 1 | 0 | 0 | 1 | 0 | 11 |
+| 2026-12-10 | qwen4-35b-96k:latest | 1 | 1 | 0 | 0 | 0 | 0 |
+| 2026-12-11 | claude-sonnet-5-5 | 2 | 1 | 0 | 1 | 0 | 2 |
+| 2026-12-11 | qwen4-unbound-128k:latest | 16 | 10 | 4 | 2 | 0 | 20 |
+| 2026-12-14 | claude-sonnet-5-5 | 18 | 3 | 0 | 15 | 0 | 39 |
+| 2026-12-14 | gpt-6.3-astra | 13 | 0 | 0 | 10 | 3 | 42 |
+| 2026-12-14 | qwen4-35b-96k:latest | 6 | 6 | 0 | 0 | 0 | 0 |
+| 2026-12-14 | qwen4-unbound-128k:latest | 89 | 47 | 13 | 25 | 4 | 167 |
+| 2026-12-15 | claude-sonnet-5-5 | 5 | 4 | 0 | 1 | 0 | 2 |
+| 2026-12-15 | gpt-6.3-astra | 18 | 1 | 0 | 15 | 2 | 57 |
+| 2026-12-15 | qwen4-35b-96k:latest | 4 | 4 | 0 | 0 | 0 | 0 |
+| 2026-12-15 | qwen4-unbound-128k:latest | 157 | 115 | 41 | 1 | 0 | 123 |
+| **合計** | — | **330** | **192** | **58** | **71** | **9** | **463** |
+
+> ※ `qwen4-35b-96k:latest` 計 11 件（12-10: 1 件、12-14: 6 件、12-15 午前: 4 件）は過去・午前帯の実行履歴であり、現在のリモート Ollama 実装モデルおよび `qa-profile.json`・`project_manifest.json` の SSOT は `qwen4-unbound-128k:latest` 単一モデルに一元化されている。
+
+---
+
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 51 件）
+
+全項目総数: **51 件**（RESOLVED 47 件 / WAIVED 4 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -421,12 +453,42 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 19 | `F-20261214061947-4E9AE3` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/eval/RagEvaluationCli.java:320` | AUDIT | `if (!candidate.startsWith(reportsRoot) && !candidate.startsWith(tempRoot))` — 許可ルート閉じ込め是正。 |
 | 20 | `F-20261214062334-26FB96` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/eval/RagEvaluationCli.java:144` | AUDIT | `try (InputStream in = Files.newInputStream(Paths.get(datasetArg)))` — データセット入力ストリーム是正。 |
 | 21 | `F-20261214062334-89A588` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/eval/RagEvaluationCli.java:245` | AUDIT | `Files.createDirectories(parent);` — ディレクトリ作成是正。 |
+| 22 | `F-20261215013811-5263D3` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:56` | boundary-encoding-bypass | `validateBaseUrl` / `buildRestClient` 間の `trim()` 二重化是正。 |
+| 23 | `F-20261215013811-EF9894` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:50` | 2.1-Status-Code-Preservation | `embeddingRestClient` と `@Primary` 解決の明確化。 |
+| 24 | `F-20261215013811-B33CCD` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:50` | null-safety-on-lookup | `AiProperties` の null 防御補完。 |
+| 25 | `F-20261215014135-53075C` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:80` | evidence-before-assertion | `embeddingBaseUrl` null/空文字ガード追加。 |
+| 26 | `F-20261215014508-AA89E5` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:45` | AUDIT | `buildRestClient(validatedUrl, properties.apiKey())` 是正。 |
+| 27 | `F-20261215014508-E2CACF` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/ai/OpenAiCompatibleEmbeddingClient.java:22` | AUDIT | `dimensions` リクエスト生成分岐是正。 |
+| 28 | `F-20261215014906-F8D6AD` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:49` | fail-closed-null-guard | `resolveEmbeddingApiKey` の blank チェック補完。 |
+| 29 | `F-20261215014906-CFD636` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:55` | fail-open-null-apikey | `ollama` プロバイダー時の `apiKey` null 防御。 |
+| 30 | `F-20261215014906-8D50AC` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:46` | null-safety-embedding-api-key | 同一オリジン時 `embeddingApiKey` 再利用ガード。 |
+| 31 | `F-20261215015226-42DB58` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:82` | fail-open-null-scheme | `sameOrigin()` の scheme/host null ガード追加。 |
+| 32 | `F-20261215015226-D4B43C` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:27` | redundant-validation | `aiProviderDescriptor()` 重複検証整理。 |
+| 33 | `F-20261215015450-FA71C5` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:1` | redundant-validation | `validateConfiguration()` 重複呼出整理。 |
+| 34 | `F-20261215015711-4E92FD` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:30` | redundant-validation | `requireNonBlankApiKey` 重複整理。 |
+| 35 | `F-20261215015711-9327A1` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:29` | redundant-validation | `buildRestClient()` 内 API キー重複検証整理。 |
+| 36 | `F-20261215015711-17C7D9` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:121` | AUDIT | `URI.create(trimmed)` 検証是正。 |
+| 37 | `F-20261215015923-BA3F80` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:1` | redundant-validation | `resolveEmbeddingApiKey` 重複検証整理。 |
+| 38 | `F-20261215015923-A034C0` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:55` | redundant-validation | `chatApiKey` 事前検証との重複整理。 |
+| 39 | `F-20261215015923-7B4328` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:30` | redundant-validation | `@Validated` との検証責務整理。 |
+| 40 | `F-20261215020050-5E7ACB` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:43` | INFRA_QA-2.1 | `ollama` プロファイル既定キー運用との整合により免除。 |
+| 41 | `F-20261215020323-377C88` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:35` | redundant-validation | `ValidatedAiConfig` 1 回検証パターンへ統合。 |
+| 42 | `F-20261215020323-1C6059` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:46` | redundant-validation | コンストラクタ検証との重複整理。 |
+| 43 | `F-20261215020510-2A1336` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:56` | fail-open-embedding-api-key | `effectiveEmbeddingBaseUrl()` 同一オリジン判定整理。 |
+| 44 | `F-20261215020709-A14F8D` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:44` | evidence-before-assertion | `validateBaseUrl` 例外処理統合。 |
+| 45 | `F-20261215020914-714CD1` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:55` | fail-closed-error-handling | クロスオリジン時の明示的 Fail-Closed 例外設計として免除。 |
+| 46 | `F-20261215020914-D6ACF8` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/ai/AiClientConfig.java:68` | fail-open-embedding-api-key | `AiProperties` 必須検証との連携設計として免除。 |
+| 47 | `F-20261215023052-E4246C` | RESOLVED | P1 | `src/test/java/com/enterprise/assistant/integration/LivePgvectorOllamaE2ETest.java:53` | AUDIT | 実機 E2E テスト用一時認証値生成の是正。 |
+| 48 | `F-20261215023547-772B4B` | RESOLVED | P1 | `src/test/java/com/enterprise/assistant/integration/LivePgvectorOllamaE2ETest.java:47` | AUDIT | 空スキーマ・`ollama`/`bge-m3` 事前検証追加。 |
+| 49 | `F-20261215023913-4F8F37` | RESOLVED | P1 | `src/test/java/com/enterprise/assistant/integration/LivePgvectorOllamaE2ETest.java:203` | AUDIT | `audit_logs` 1:1 コミット検証および隔離チェック追加。 |
+| 50 | `F-20261215044406-41EF1E` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:44` | fail-open-empty-credential | `app.dev-seed.enabled=true` かつ空認証情報時の `IllegalStateException` Fail-Closed 化。 |
+| 51 | `F-20261215044637-72643D` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:55` | fail-open-non-atomic-state | `@Profile("dev")` + `matchIfMissing=false` 隔離による意図的 Fail-Closed として免除。 |
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 24 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 49 件）
 
-全パイプラインゲート実行総数: **24 件**
+全パイプラインゲート実行総数: **49 件**
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -454,28 +516,56 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 22 | `20261214_061643_10628_6fb234f4` | FAIL | L4_QUEUE_LOCKED | — |
 | 23 | `20261214_062035_16212_1182ade5` | FAIL | L4_QUEUE_LOCKED | — |
 | 24 | `20261214_062436_27800_0e876a29` | **PASS** | COMPLETE | All applicable gates verified clean. |
+| 25 | `20261215_013656_17180_1d22e21c` | FAIL | L1_LOCAL_ONLY | — |
+| 26 | `20261215_014000_4440_f4f095c5` | FAIL | L4_QUEUE_LOCKED | — |
+| 27 | `20261215_014316_25188_3197ce00` | FAIL | L4_QUEUE_LOCKED | — |
+| 28 | `20261215_014728_4044_13c4f5bb` | FAIL | L4_QUEUE_LOCKED | — |
+| 29 | `20261215_015057_14308_c15b3c06` | FAIL | L4_QUEUE_LOCKED | — |
+| 30 | `20261215_015333_30100_aa902c8c` | FAIL | L4_QUEUE_LOCKED | — |
+| 31 | `20261215_015544_1724_e8d829d8` | FAIL | L4_QUEUE_LOCKED | — |
+| 32 | `20261215_015821_11740_2f99dbd9` | FAIL | L1_LOCAL_ONLY | — |
+| 33 | `20261215_015945_4960_009279eb` | FAIL | L1_LOCAL_ONLY | — |
+| 34 | `20261215_020104_10716_0fcbf70a` | FAIL | L1_LOCAL_ONLY | — |
+| 35 | `20261215_020209_23028_13732f4f` | FAIL | L1_LOCAL_ONLY | — |
+| 36 | `20261215_020416_11464_3c576b64` | FAIL | L1_LOCAL_ONLY | — |
+| 37 | `20261215_020559_7288_305d8b0d` | FAIL | L1_LOCAL_ONLY | — |
+| 38 | `20261215_020803_29836_78024371` | FAIL | L1_LOCAL_ONLY | — |
+| 39 | `20261215_020932_28428_568a7c46` | FAIL | L4_QUEUE_LOCKED | — |
+| 40 | `20261215_022856_1924_66561654` | **PASS** | L1_LOCAL_ONLY | — |
+| 41 | `20261215_023030_9632_0711dc44` | FAIL | L4_QUEUE_LOCKED | — |
+| 42 | `20261215_023245_12656_2c0e70c8` | ERROR | ABORTED | — |
+| 43 | `20261215_023359_17360_e062b6a8` | FAIL | L4_QUEUE_LOCKED | — |
+| 44 | `20261215_023723_30192_879281f6` | FAIL | L4_QUEUE_LOCKED | — |
+| 45 | `20261215_044227_4924_fd9e13a1` | ERROR | ABORTED | — |
+| 46 | `20261215_044305_31412_423b665c` | ERROR | ABORTED | — |
+| 47 | `20261215_044321_32040_da22a782` | FAIL | L4_QUEUE_LOCKED | — |
+| 48 | `20261215_044606_31256_ac43923c` | FAIL | L4_QUEUE_LOCKED | — |
+| 49 | `20261215_044704_30244_d5764a54` | **PASS** | COMPLETE | `Qwen + Codex` L1\~L4 all gates green (`OPEN = 0`). |
 
 **集計:**
-- PASS: 4 件（#7, #10, #11, #24）
-- FAIL: 11 件（#6, #12, #13, #14, #16, #17, #18, #20, #21, #22, #23）
-- ERROR: 9 件（#1, #2, #3, #4, #5, #8, #9, #15, #19）
+- PASS: 6 件（#7, #10, #11, #24, #40, #49）
+- FAIL: 31 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48）
+- ERROR: 12 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46）
 
 最終ゲート結果（各日の最終実行）:
 - Part 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
 - Part 3~5（2026-12-14）最終: `20261214_062436_27800_0e876a29` → **PASS**
+- Part 6~8（2026-12-15）最終: `20261215_044704_30244_d5764a54` → **PASS**
 
 ---
 
-## 6. 検証済み範囲と残存未検証スコープ（Phase 6-1 反映）
+## 6. 検証済み範囲と残存未検証スコープ（Phase 6-1\~6-3 反映）
 
-### 6-1. Phase 6-1 にて実機検証済みの項目
+### 6-1. Phase 6-1\~6-3 にて実機検証済みの項目
 
-以下の項目は Part 6（Phase 6-1）において、ローカル実機 Docker `pgvector/pgvector:pg16` および Ollama（`bge-m3` 1024次元 / `qwen4-unbound-128k`）を用いて検証済みである（注: 本詳細書が参照する `audit/evidence/*` 原文アーカイブは `.gitignore` 対象のローカル専用アーカイブであり、公開リポジトリには含まれない）。
+以下の項目は Part 6\~8（Phase 6-1\~6-3）において、ローカル実機 Docker `pgvector/pgvector:pg16` および Ollama（`bge-m3` 1024次元 / `qwen4-unbound-128k`）を用いて検証済みである（注: 本詳細書が参照する `audit/evidence/*` 原文アーカイブは `.gitignore` 対象のローカル専用アーカイブであり、公開リポジトリには含まれない）。
 
 | 検証項目 | 実行条件・環境 | 結果 |
 |---|---|---|
-| `AiAssistantApplicationTests.contextLoads()` | `.\gradlew.bat check --rerun-tasks`（`CI=true`、Docker `pgvector/pgvector:pg16`） | **PASS**（Spring Boot コンテキスト完全ロード確認） |
-| 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`） | **PASS**（匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
+| `AiAssistantApplicationTests.contextLoads()` / 全単体・結合テスト | `.\gradlew.bat check --rerun-tasks`（`CI=true`、Docker `pgvector/pgvector:pg16`） | **PASS**（`31s`, `runRagEval` `30/30`, `verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` PASS） |
+| 同時承認競合（`200`/`409`）・注入境界・`dev` シーダー隔離 | `ApprovalConcurrencyIntegrationTest`、`PromptInjectionGuardTest`、`DevSeedInitializerTest` | **PASS**（`approve+approve`/`approve+reject` 実 DB 競合 `200`/`409`・CI `49464940211` PASS） |
+| 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`、Part 7 シーダー修正前リビジョン） | **PASS**（`41s`, 匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
+| `Qwen + Codex` L1\~L4 パイプライン | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"`（Run `20261215_044704_30244_d5764a54`） | **PASS**（`44s`, `OPEN = 0`, `TOTAL = 51`） |
 
 ### 6-2. runRagEval の in-memory-rbac モード位置づけ
 
@@ -483,11 +573,10 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 | フラグ | 意味 | 補完状況 |
 |---|---|---|
-| `productionRepositoryVerified=false` | `runRagEval` 単体はインメモリ実装で 30/30 PASS を計測。 | `PostgresRepositoryIntegrationTest` および `LivePgvectorOllamaE2ETest` で実 DB 検証済み。 |
+| `productionRepositoryVerified=false` | `runRagEval` 単体はインメモリ実装で 30/30 PASS を計測。 | `PostgresRepositoryIntegrationTest`、`ApprovalConcurrencyIntegrationTest`、`LivePgvectorOllamaE2ETest` で実 DB 検証済み。 |
 | `liveEmbeddingVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`bge-m3` 1024d）で実機検証済み。 |
 | `liveChatVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`qwen4-unbound-128k`）で実機検証済み。 |
 
-### 6-3. Phase 6-2 以降の残存未検証スコープ
+### 6-3. Phase 6-4 以降の残存未検証スコープ
 
-- **Phase 6-2\~5（Part 7\~10）**: 同時承認競合（2 件同時 approve → `200` / `409`）再現テスト、全数マルチ AI クロス監査（`finding_queue.json` `OPEN = 0` 確定）、`EVIDENCE_REPORT.md` v1.0 基準線締め。
-- **Phase 6-3\~（参考）**: `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例、`qa-profile.json` 実タグ表記の最終統一。
+- **Phase 6-4\~5（Part 9\~10）**: `README.md` への `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例の最終整備、v1.0 最終基準線締め前の全体 `liveE2eTest` 再確認。

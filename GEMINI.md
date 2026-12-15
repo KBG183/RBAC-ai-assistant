@@ -9,7 +9,7 @@
 本規約は、RBAC・HITL承認・監査ログおよびモデル抽象化の整合性を担保するための最上位基準である。特定AIモデルへの依存や自己監査バイアスを防ぐため、`AGENTS.md` で定義された2-Track（L0〜L4）および交差運用モード（Mode 1 / Mode 2）Fail-Closed検証体制を `tools/universal-audit-core/run_pipeline_core.ps1` で運用する：
 - **L0: 決定論的ゲート (`./gradlew check`)**: コンパイル検証、JUnit 5単体・統合テスト、Zero-Korean検証（`verifyZeroKorean`）、環境サニタイズ検証（`verifySanitization`）を実行する。
 - **L1: ローカルファネル（`qwen4-unbound-128k:latest` / `qa-profile.json` 準拠）**: リモートGPU環境で規則別スキャンを実施し、欠陥検知時はクラウドAI呼出を遮断する。
-- **L2: 独立並行アウターゲート（既定 `Qwen` + `Codex CLI`、`-IncludeClaude` 指定時に `Claude Sonnet 5.5` を追加）**: L1のPASS確認後、RBACバイパス・トランザクション境界・監査欠損・設定漏洩のクロス監査を実行する。
+- **L2: 独立並行アウターゲート（既定 `Qwen` + `Codex CLI`；`Claude` はユーザーの明示的な指示がある場合のみ `-IncludeClaude` で追加）**: L1のPASS確認後、RBACバイパス・トランザクション境界・監査欠損・設定漏洩のクロス監査を実行する。
 - **L3: 実証引用・相互反証および失敗テスト再現（Proof-First & Test Rebuttal）**: 指摘された失敗シナリオをJUnit 5テストで再現し、根拠のない推測を却下する。
 - **L4: Fail-Closed判定および監査台帳保存**: 未解決のP0/P1欠陥が存在する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `audit/finding_queue.json` に検証証跡を保存し、`docs/EVIDENCE_REPORT.md` に要約を記録する。
 
@@ -38,7 +38,7 @@ GitHub公開成果物（`src/`, `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/
 コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。`1-Shot同期`（ワンショット同期）指示時は以下を単一バッチで実行する：
 1. **詳細証跡書 `§2` 6行表記録義務**: 要約版のみを更新せず、`docs/EVIDENCE_REPORT_DETAILED*.md` の `§2` へ当日の事象を6行表形式（`発生日時・ツール/モデル`・`エラー/所見`・`根本原因`・`是正措置`・`再発防止・改善策`・`検証証明`）で記録し、Part/Phase体系と整合させる。
 2. **役割分離（ローカルQwen初稿＋Antigravity検収）**: 証跡詳細初稿の生成はローカルQwen（`qa-profile.json` 準拠）へ委任し、Antigravityはファイルパス・行番号・実測数値・ビルドゲート整合性を交差検収した上で反映する。
-3. **日韓4種同時同期とゲート検証**: `docs/EVIDENCE_REPORT.md` / `docs/EVIDENCE_REPORT_KO.md` / `docs/EVIDENCE_REPORT_DETAILED.md` / `docs/EVIDENCE_REPORT_DETAILED_KO.md`（および計画変更時は `docs/PROJECT_PLAN*.md`）を同時に同期し、`docs/daily_audit_temp.log` を整理した上で `./gradlew check` の通過を確認する。
+3. **日韓4種同時同期・§3〜§6実測反映とゲート検証**: `docs/EVIDENCE_REPORT.md` / `docs/EVIDENCE_REPORT_KO.md` / `docs/EVIDENCE_REPORT_DETAILED.md` / `docs/EVIDENCE_REPORT_DETAILED_KO.md`（および計画変更時は `docs/PROJECT_PLAN*.md`）を同時に同期し、詳細証跡書の `§3`（`audit/runs/` 集計）・`§4`（`finding_queue.json` 全件台帳）・`§5`（`audit/evidence/*` アーカイブ）・`§6`（検証済み範囲と残存未検証スコープ）を実測値と一致させた上で、`docs/daily_audit_temp.log` を整理し `./gradlew check` の通過を確認する。
 
 ## 8. インラインPowerShell実行制限 (INCIDENT-62)
 複数行や変数展開を伴うPowerShell処理は `scratch/` 配下にUTF-8スクリプト（`.ps1`）を作成し、`$ErrorActionPreference = 'Stop'` および UTF-8 宣言を付与して実行する。

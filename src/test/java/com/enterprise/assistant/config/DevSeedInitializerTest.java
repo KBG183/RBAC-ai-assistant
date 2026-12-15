@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -42,12 +43,11 @@ class DevSeedInitializerTest {
     }
 
     @Test
-    void skipsSeedingWhenPasswordIsBlank() {
+    void failsClosedWhenCredentialIsBlank() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         var seeder = new DevSeedInitializer(jdbc, new BCryptPasswordEncoder(), "   ");
 
-        seeder.run(new DefaultApplicationArguments());
-
+        assertThrows(IllegalStateException.class, () -> seeder.run(new DefaultApplicationArguments()));
         verifyNoInteractions(jdbc);
     }
 

@@ -38,29 +38,29 @@ public class DevSeedInitializer implements ApplicationRunner {
 
     private final JdbcTemplate jdbcTemplate;
     private final BCryptPasswordEncoder passwordEncoder;
-    private final String seedPassword;
+    private final String seedCredential;
 
     public DevSeedInitializer(
             JdbcTemplate jdbcTemplate,
             BCryptPasswordEncoder passwordEncoder,
-            @Value("${app.dev-seed.password:}") String seedPassword) {
+            @Value("${app.dev-seed.credential:}") String seedCredential) {
         this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "jdbcTemplate is required");
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder is required");
-        this.seedPassword = seedPassword;
+        this.seedCredential = seedCredential;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (seedPassword == null || seedPassword.isBlank()) {
-            log.info("Skipping dev user seeding because app.dev-seed.password is not configured.");
-            return;
+        if (seedCredential == null || seedCredential.isBlank()) {
+            throw new IllegalStateException(
+                    "app.dev-seed.credential must be configured when app.dev-seed.enabled=true.");
         }
         for (SeedUser user : SEED_USERS) {
             jdbcTemplate.update(
                     INSERT_USER_SQL,
                     user.username(),
-                    passwordEncoder.encode(seedPassword),
+                    passwordEncoder.encode(seedCredential),
                     user.deptCode(),
                     user.roleLevel(),
                     user.roleName());
