@@ -116,7 +116,9 @@ tasks.register('verifySanitization') {
 			['(?i)[A-Za-z]:[\\\\/]+Users[\\\\/]+', 'Hardcoded Windows Users directory'],
 			['(?i)(?:^|[\\s"\'=:(])/(?:Users|home)/[^\\s"\'<>]+', 'Hardcoded Unix Users/home directory'],
 			['(?<!\\d)100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.\\d{1,3}\\.\\d{1,3}(?!\\d)', 'Private Tailscale CGNAT IP range'],
-			['(?i)\\b[a-z0-9-]+\\.ts\\.net\\b', 'Tailscale MagicDNS hostname']
+			['(?i)\\b[a-z0-9-]+\\.ts\\.net\\b', 'Tailscale MagicDNS hostname'],
+			['(?i)(?<![A-Za-z0-9_])(?:spring\\.datasource\\.)?password\\s*[:=]\\s*(?:"(?!\\$\\{[A-Za-z0-9_]+\\}")[^"\\r\\n]+"|\'(?!\\$\\{[A-Za-z0-9_]+\\}\')[^\'\\r\\n]+\'|(?!(?:["\']|\\$\\{[A-Za-z0-9_]+\\}(?:\\s|$)))[^\\s"\']+)', 'Hardcoded password credential'],
+			['(?i)(?<![A-Za-z0-9_])(?:jwt\\.)?secret\\s*[:=]\\s*(?:"(?!\\$\\{[A-Za-z0-9_]+\\}")[^"\\r\\n]+"|\'(?!\\$\\{[A-Za-z0-9_]+\\}\')[^\'\\r\\n]+\'|(?!(?:["\']|\\$\\{[A-Za-z0-9_]+\\}(?:\\s|$)))[^\\s"\']+)', 'Hardcoded secret credential']
 		]
 		if (currentUser && currentUser.length() >= 3 && !(currentUser in ['runner', 'postgres', 'assistant'])) {
 			forbiddenPatterns.add(["(?i)\\b${java.util.regex.Pattern.quote(currentUser)}\\b".toString(), 'Local username'])
@@ -128,8 +130,7 @@ tasks.register('verifySanitization') {
 			for (int i = 0; i < lines.size(); i++) {
 				forbiddenPatterns.each { p ->
 					if (lines[i] =~ p[0]) {
-						def maskedLine = lines[i].replaceAll(p[0], '<REDACTED>')
-						violations.add("${rel}:L${i + 1} [${p[1]}]: ${maskedLine.trim()}")
+						violations.add("${rel}:L${i + 1} [${p[1]}]")
 					}
 				}
 			}

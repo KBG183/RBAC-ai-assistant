@@ -1,14 +1,14 @@
 {
-    "generated_utc":  "2026-12-15T08:06:34.0360198Z",
+    "generated_utc":  "2026-12-15T08:51:26.1226104Z",
     "finding_queue":  {
-                          "total":  84,
+                          "total":  92,
                           "open":  0,
-                          "resolved":  77,
-                          "waived":  7,
+                          "resolved":  82,
+                          "waived":  10,
                           "quarantined":  0
                       },
     "audit_runs":  {
-                       "total":  393,
+                       "total":  402,
                        "breakdown":  [
                                          {
                                              "date":  "2026-12-10",
@@ -103,12 +103,12 @@
                                          {
                                              "date":  "2026-12-15",
                                              "model":  "gpt-6.3-astra",
-                                             "runs":  36,
+                                             "runs":  39,
                                              "pass":  1,
                                              "warn":  0,
-                                             "fail":  24,
+                                             "fail":  27,
                                              "other":  11,
-                                             "raw_findings":  122
+                                             "raw_findings":  131
                                          },
                                          {
                                              "date":  "2026-12-15",
@@ -123,8 +123,8 @@
                                          {
                                              "date":  "2026-12-15",
                                              "model":  "qwen4-unbound-128k:latest",
-                                             "runs":  199,
-                                             "pass":  127,
+                                             "runs":  205,
+                                             "pass":  133,
                                              "warn":  70,
                                              "fail":  2,
                                              "other":  0,
@@ -132,5 +132,5 @@
                                          }
                                      ]
                    },
-    "audit_evidence_count":  64
+    "audit_evidence_count":  68
 }

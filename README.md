@@ -59,8 +59,14 @@ docker compose up -d
 # 2. 開発プロファイルで起動（application-dev.yml 利用）
 ./gradlew bootRun --args="--spring.profiles.active=dev"
 
-# 3. 決定論的ゲート実行（コンパイル・テスト・Zero-Korean・サニタイズ検証）
+# 3. 決定論的ゲート実行（コンパイル・単体テスト・Zero-Korean・サニタイズ検証）
 ./gradlew check
+
+# 4. DB統合テスト（@Tag("db"): コンテキスト起動・リポジトリ・同時承認競合テスト）の実行
+./gradlew integrationTest -PwithDbTests
+
+# 5. ローカルGitフックの有効化（pre-commit / commit-msg ゲート）
+git config core.hooksPath .githooks
 ```
 
 > **補足（サブモジュール構成について）**: `.gitmodules` の `tools/universal-audit-core` はローカル品質監査用の非公開サブモジュールです。外部環境からクローンする場合、サブモジュールを取得しなくても `./gradlew check`、テスト実行およびアプリケーション起動に影響はありません。

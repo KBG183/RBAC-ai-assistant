@@ -9,7 +9,7 @@
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 8）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 393 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 84 件）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 92 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 64 件）
 - §6: 未検証スコープおよび残存制約
 
@@ -426,7 +426,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-15）
 
-全 AI 監査実行ディレクトリ総数: **393**
+全 AI 監査実行ディレクトリ総数: **402**
 
 | 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
 |---|---|---|---|---|---|---|---|
@@ -439,18 +439,18 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 2026-12-14 | qwen4-35b-96k:latest | 6 | 6 | 0 | 0 | 0 | 0 |
 | 2026-12-14 | qwen4-unbound-128k:latest | 89 | 47 | 13 | 25 | 4 | 167 |
 | 2026-12-15 | claude-sonnet-5-5 | 5 | 4 | 0 | 1 | 0 | 2 |
-| 2026-12-15 | gpt-6.3-astra | 36 | 1 | 0 | 24 | 11 | 122 |
+| 2026-12-15 | gpt-6.3-astra | 39 | 1 | 0 | 27 | 11 | 131 |
 | 2026-12-15 | qwen4-35b-96k:latest | 7 | 7 | 0 | 0 | 0 | 0 |
-| 2026-12-15 | qwen4-unbound-128k:latest | 199 | 127 | 70 | 2 | 0 | 224 |
-| **合計** | — | **393** | **207** | **87** | **81** | **18** | **629** |
+| 2026-12-15 | qwen4-unbound-128k:latest | 205 | 133 | 70 | 2 | 0 | 224 |
+| **合計** | — | **402** | **213** | **87** | **84** | **18** | **638** |
 
 > ※ `qwen4-35b-96k:latest` 計 14 件（12-10: 1 件、12-14: 6 件、12-15: 7 件）は過去履歴および補助ランであり、現在のリモート Ollama 実装モデルおよび `qa-profile.json`・`project_manifest.json` の SSOT は `qwen4-unbound-128k:latest` 単一モデルに一元化されている。
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 84 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 92 件）
 
-全項目総数: **84 件**（RESOLVED 77 件 / WAIVED 7 件 / OPEN 0 件）
+全項目総数: **92 件**（RESOLVED 82 件 / WAIVED 10 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -538,12 +538,20 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 82 | `F-20261215074448-EF00B5` | WAIVED | P1 | `tools/generate_audit_metrics.ps1:115` | AUDIT | 過去 `manifest.json` 欠損・破損時の `unknown` フォールバック集計を意図的設計として免除。 |
 | 83 | `F-20261215074448-6A48D5` | RESOLVED | P1 | `audit/metrics_summary.json:11` | AUDIT | `done_reason` / `schema` 必須化による全件 `other` 化を是正し、実測判定集計を復旧。 |
 | 84 | `F-20261215074737-04F931` | WAIVED | P1 | `tools/generate_audit_metrics.ps1:123` | AUDIT | `audit/runs/*/structured_result.json` に `done_reason` が含まれない実態に基づき任意項目維持として免除。 |
+| 85 | `F-20261215084254-57C716` | RESOLVED | P1 | `build.gradle:133` | AUDIT | 認証情報パターン一致時に生行を出力せず `<REDACTED>` に置換。 |
+| 86 | `F-20261215084254-C153BC` | RESOLVED | P1 | `build.gradle:120` | AUDIT | 単一引用符と二重引用符の正規表現分岐を分離し混在引用符一致を防止。 |
+| 87 | `F-20261215084829-AB339B` | RESOLVED | P1 | `build.gradle:133` | AUDIT | `verifySanitization` の違反出力から生行エコーを除去。 |
+| 88 | `F-20261215084829-49294E` | RESOLVED | P1 | `build.gradle:120` | AUDIT | プレースホルダ後の末尾空白・コメントを許容。 |
+| 89 | `F-20261215084829-F1E76F` | RESOLVED | P1 | `project_manifest.json:118` | AUDIT | プレースホルダ後の末尾空白・コメントを許容。 |
+| 90 | `F-20261215085029-F63983` | WAIVED | P1 | `build.gradle:120` | AUDIT | 認証情報サニタイズ正規表現（`${VAR}` 例外含む）を意図的設計範囲として免除。 |
+| 91 | `F-20261215085029-D344EE` | WAIVED | P1 | `project_manifest.json:118` | AUDIT | `build.gradle` と同一の正規表現 SSOT を意図的設計範囲として免除。 |
+| 92 | `F-20261215085029-09F681` | WAIVED | P1 | `build.gradle:82` | AUDIT | 既存 `verifyZeroKorean` 診断出力（韓国語違反行のみ表示・秘密情報対象外）を設計範囲として免除。 |
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 64 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 68 件）
 
-全パイプラインゲート実行総数: **64 件**
+全パイプラインゲート実行総数: **68 件**
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -611,11 +619,15 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 62 | `20261215_074216_3692_0c798459` | ERROR | ABORTED | — |
 | 63 | `20261215_074234_29056_12de21a7` | FAIL | L4_QUEUE_LOCKED | — |
 | 64 | `20261215_074533_2860_81b709d7` | FAIL | L4_QUEUE_LOCKED | — |
+| 65 | `20261215_084200_5132_e36a425a` | FAIL | L4_QUEUE_LOCKED | — |
+| 66 | `20261215_084502_30584_027414ba` | ERROR | ABORTED | — |
+| 67 | `20261215_084750_3692_3c3b9812` | FAIL | L4_QUEUE_LOCKED | — |
+| 68 | `20261215_084946_29452_ecd12377` | FAIL | L4_QUEUE_LOCKED | — |
 
 **集計:**
 - PASS: 7 件（#7, #10, #11, #24, #40, #49, #52）
-- FAIL: 39 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#64）
-- ERROR: 18 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46, #50\~#51, #53\~#54, #56, #62）
+- FAIL: 42 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#65, #67\~#68）
+- ERROR: 19 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46, #50\~#51, #53\~#54, #56, #62, #66）
 
 最終ゲート結果（各日の最終実行）:
 - Part 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
@@ -636,7 +648,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 同時承認競合（`200`/`409`）・注入境界・`dev` シーダー隔離 | `ApprovalConcurrencyIntegrationTest`、`PromptInjectionGuardTest`、`DevSeedInitializerTest` | **PASS**（`approve+approve`/`approve+reject` 実 DB 競合 `200`/`409`・CI `49464940211` PASS） |
 | 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`、Part 7 シーダー修正前リビジョン） | **PASS**（`41s`, 匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
 | `Qwen + Codex` L1\~L4 パイプライン | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"`（Run `20261215_044704_30244_d5764a54`） | **PASS**（`44s`, `OPEN = 0`, `TOTAL = 51`） |
-| 最新ハーネス・メトリクス・エンジン同期ゲート | `generate_audit_metrics.ps1 -CheckDocs`、`check_engine_sync.ps1 -ManifestOnly`、`pwsh` Pester、`.\gradlew.bat check` | **PASS**（`QUEUE=84`, `RUNS=393`, `EVIDENCE=64`, Pester `27/27`, `FILES=39 SYNCED`, `runRagEval` `30/30` `2.80ms`） |
+| 最新ハーネス・メトリクス・エンジン同期ゲート | `generate_audit_metrics.ps1 -CheckDocs`、`check_engine_sync.ps1 -ManifestOnly`、PS 5.1 Pester、`.\gradlew.bat check` | **PASS**（`QUEUE=92`, `RUNS=402`, `EVIDENCE=68`, PS 5.1 Pester `112/112`, `FILES=37 SYNCED`, `runRagEval` `30/30` `2.80ms`） |
 
 ### 6-2. runRagEval の in-memory-rbac モード位置づけ
 
