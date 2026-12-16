@@ -60,7 +60,7 @@ flowchart LR
 | **Part 7** | **完了** | Phase 6-2: 境界・競合補強 & 全量L0収束 | 同時承認競合（`200`/`409`）・プロンプト注入・境界テスト拡充、`@Profile("dev")` 冪等シーダー、`./gradlew check` 全体収束 |
 | **Part 8** | **完了** | Phase 6-3: 全数マルチAIクロス監査 | `qwen4-unbound-128k` + Codex 並列監査（ユーザー明示指示時のみ Claude 追加）、`finding_queue.json` 登録 |
 | **Part 9** | **完了** | Phase 6-4: Finding Queue解消 & 文書整備 | 指摘解消（`OPEN = 0`）、`README.md` 最終整備 |
-| **Part 10** | **予定** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・実機 `RUN_LIVE_E2E=true`・最終ゲートPASS |
+| **Part 10** | **完了** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0確定、4大整合性検証・実機 `RUN_LIVE_E2E=true`・最終ゲートPASS |
 | **Part 11\~12** | **予定** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR防御 | `payroll_records` / `leave_balances` 追加、`user_id == principal` 所有権検証・単体/結合テスト |
 | **Part 13\~14** | **予定** | Phase 7-2 (v1.1): Tool Calling & HITL後続実行器 | 意図ルーティング（RAG / 個人Tool / HITL）、`APPROVED` 後の業務反映Executor・重複実行/タイムアウト耐性テスト |
 | **Part 15** | **予定** | Phase 7-3 (v1.1): 文書投入API & クロス監査 | 管理者文書アップロード→分割→`bge-m3` 登録API、異常系ロールバックテスト、L0/L1/L2監査・是正 |

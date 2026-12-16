@@ -1,21 +1,21 @@
-﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 8 全件詳細ログ）
+﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 10 全件詳細ログ）
 
 ## 1. 本詳細証跡書の構成と要約版との役割分担
 
-本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 8（2026-12-15）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
+本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 10（2026-12-16）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
 
 要約版（高レベルな進捗概要・アーキテクチャ統制・主要メトリクス一覧）は [EVIDENCE_REPORT.md](EVIDENCE_REPORT.md) を参照されたい。本詳細証跡書は、各事象の完全な再現性・追跡可能性・監査証跡としての役割を担い、要約版で参照される根拠資料として機能する。
 
 **構成:**
-- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 8）
-- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 393 ランディレクトリ）
+- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 10）
+- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 404 ランディレクトリ）
 - §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 92 件）
-- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 64 件）
+- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 70 件）
 - §6: 未検証スコープおよび残存制約
 
 ---
 
-## 2. パート別（Part 1 ~ Part 8）エラー・欠陥・原因・是正・検証詳細タイムライン
+## 2. パート別（Part 1 ~ Part 10）エラー・欠陥・原因・是正・検証詳細タイムライン
 
 ### Part 1（2026-12-10）: 基盤・認証RBAC・監査基盤（ADV-006, call_ai.ps1 sandbox, P1-1~P1-5, P2）
 
@@ -424,9 +424,39 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-15）
+### Part 9（2026-12-16）: Phase 6-4 — Finding Queue 解消 & 文書整備（`6fb4162`）
 
-全 AI 監査実行ディレクトリ総数: **402**
+#### 事象 9-1: Finding Queue `WAIVED` 10 件精査および `README.md` 整備・単一ファイル Qwen 監査
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-16 / Phase 6-4 / `./gradlew runRagEval --rerun-tasks`、`qwen4-unbound-128k:latest (IQ4_XS)`（`52.54s`、入力 `4036` / 出力 `2529`、`68.7 tokens/s`）、`run_pipeline_core.ps1 -LocalOnly -SkipBuild` |
+| **エラー/所見** | `audit/finding_queue.json` に残存していた `WAIVED` 10 件の妥当性確認が未了であり、`README.md` に構成フロー図・API JSON 例・30 問評価サマリーが不足していた。単一ファイル Qwen 監査で `ADV-001`・`ADV-002`（`GET /api/approvals/{id}` 部門スコープおよび `FOR UPDATE` + `PENDING` 同時実行ガードの記載明確化）を指摘。 |
+| **根本原因** | 段階的監査で `WAIVED` とした 10 件の最終照合と、Part 6\~8 実装内容の `README.md` への反映が Phase 6-4 に計画されていたため。 |
+| **是正措置** | `WAIVED` 10 件（`AiClientConfig.java` 3、`DevSeedInitializer.java` 1、`build.gradle` 3、`project_manifest.json` 1、`tools/generate_audit_metrics.ps1` 2）が有効な設計・正規表現豁免であることを確認（`OPEN = 0`）。`README.md` §2・§4・§5 に Mermaid 構成図、API JSON 入出力例、30 問評価サマリーを追記し、`ADV-001`・`ADV-002` の明確化を反映。 |
+| **再発防止・改善策** | `AGENTS.md` §3 ロードマップの `Part 9` 状態を完了へ更新し、`runRagEval`（`check` タスク依存・`ignoreExitValue=false`）と `-CheckDocs` による自動検証を継続運用。 |
+| **検証証明** | `./gradlew runRagEval --rerun-tasks` `30/30`（`avgLatency=2.97ms`）、`run_pipeline_core.ps1 -LocalOnly -SkipBuild` PASS（`FILES=101 FINDINGS=0`, `OPEN=0 TOTAL=92`）、`./gradlew check` `BUILD SUCCESSFUL in 10s`（`3.03ms`）、CI `build-and-verify` (`49718303351`, `1m4s`) PASS。 |
+
+---
+
+### Part 10（2026-12-16）: Phase 6-5 — v1.0 最終証跡確定 & 基準線締め
+
+#### 事象 10-1: クロスオリジン埋め込み API キー検証および最新リビジョン実機 E2E・1-Shot 証跡同期
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-16 / Phase 6-5 / Docker `pgvector/pgvector:pg16` + 遠隔 Ollama `qwen4-unbound-128k` + ローカル Ollama `bge-m3`、`qwen4-unbound-128k:latest (IQ4_XS)`（`50.48s`、入力 `2222` / 出力 `3494`、`71.1 tokens/s`） |
+| **エラー/所見** | `AI_BASE_URL`（遠隔チャット）と `AI_EMBEDDING_BASE_URL`（ローカル埋め込み）を分離構成で実機起動した初回、`AiClientConfig.java:69` にて `IllegalArgumentException: Cross-origin embedding-base-url requires an explicit embedding-api-key.` を検出。 |
+| **根本原因** | 異なるオリジンへの埋め込み API 呼出時にチャット用 API キーの暗黙流用を禁止する Fail-Closed 設計仕様が意図通り作動したため（環境変数 `AI_EMBEDDING_API_KEY` の明示指定が未設定だった）。 |
+| **是正措置** | `AI_EMBEDDING_API_KEY` を明示指定して `./gradlew.bat integrationTest liveE2eTest --rerun-tasks`（`RUN_CONCURRENCY_TESTS=true`, `RUN_LIVE_E2E=true`）を実行し、全テスト通過を確認。さらにローカル Qwen に §2 ドラフト生成を委任し、4 種証跡書および `AGENTS.md` を 1-Shot 同期。 |
+| **再発防止・改善策** | クロスオリジン構成時の `AI_EMBEDDING_API_KEY` 必須仕様を運用手順に明記し、L2（`Qwen + Codex + Claude`）および `.\gradlew check` で最終基準線を機械検証。 |
+| **検証証明** | 事前 L0 `.\gradlew check` `BUILD SUCCESSFUL in 10s`（`runRagEval` `30/30` `2.83ms`）、`integrationTest` + `liveE2eTest` `BUILD SUCCESSFUL in 45s`（`ApprovalConcurrencyIntegrationTest` `200`/`409`、`LivePgvectorOllamaE2ETest` 5 ケース PASS、`part6_live_e2e_20261216_043533_0e27e1d5.md`）、`run_pipeline_core.ps1 -IncludeClaude`（`20261216_044012_13684_f1f890e9`, `34s`）PASS、`generate_audit_metrics.ps1 -CheckDocs` `QUEUE=92 RUNS=404 EVIDENCE=70` PASS。 |
+
+---
+
+## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-16）
+
+全 AI 監査実行ディレクトリ総数: **404**
 
 | 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
 |---|---|---|---|---|---|---|---|
@@ -442,7 +472,8 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 2026-12-15 | gpt-6.3-astra | 39 | 1 | 0 | 27 | 11 | 131 |
 | 2026-12-15 | qwen4-35b-96k:latest | 7 | 7 | 0 | 0 | 0 | 0 |
 | 2026-12-15 | qwen4-unbound-128k:latest | 205 | 133 | 70 | 2 | 0 | 224 |
-| **合計** | — | **402** | **213** | **87** | **84** | **18** | **638** |
+| 2026-12-16 | qwen4-unbound-128k:latest | 2 | 2 | 0 | 0 | 0 | 2 |
+| **合計** | — | **404** | **215** | **87** | **84** | **18** | **640** |
 
 > ※ `qwen4-35b-96k:latest` 計 14 件（12-10: 1 件、12-14: 6 件、12-15: 7 件）は過去履歴および補助ランであり、現在のリモート Ollama 実装モデルおよび `qa-profile.json`・`project_manifest.json` の SSOT は `qwen4-unbound-128k:latest` 単一モデルに一元化されている。
 
@@ -549,9 +580,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 68 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 70 件）
 
-全パイプラインゲート実行総数: **68 件**
+全パイプラインゲート実行総数: **70 件**（#1\~#68 履歴 + Part 9 `20261216_042330_15184_20908513` LocalOnly `PASS` + Part 10 `20261216_044012_13684_f1f890e9` `-IncludeClaude` L1 Clean `PASS`）
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -623,9 +654,11 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 66 | `20261215_084502_30584_027414ba` | ERROR | ABORTED | — |
 | 67 | `20261215_084750_3692_3c3b9812` | FAIL | L4_QUEUE_LOCKED | — |
 | 68 | `20261215_084946_29452_ecd12377` | FAIL | L4_QUEUE_LOCKED | — |
+| 69 | `20261216_042330_15184_20908513` | **PASS** | L1_LOCAL_ONLY | Part 9 LocalOnly gate (`FILES=101 FINDINGS=0`, `OPEN=0 TOTAL=92`, `DOC_LINT_STATUS=PASS`). |
+| 70 | `20261216_044012_13684_f1f890e9` | **PASS** | L1_LOCAL_ONLY | Part 10 `-IncludeClaude` gate (`High-Risk: False`, L1 Qwen Clean `PASS`, `OPEN=0`). |
 
 **集計:**
-- PASS: 7 件（#7, #10, #11, #24, #40, #49, #52）
+- PASS: 9 件（#7, #10, #11, #24, #40, #49, #52, #69, #70）
 - FAIL: 42 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#65, #67\~#68）
 - ERROR: 19 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46, #50\~#51, #53\~#54, #56, #62, #66）
 
@@ -633,22 +666,24 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 - Part 2（2026-12-11）最終: `20261211_014649_26996_4bef4237` → **PASS**
 - Part 3~5（2026-12-14）最終: `20261214_062436_27800_0e876a29` → **PASS**
 - Part 6~8（2026-12-15）最終: `20261215_044704_30244_d5764a54` → **PASS**
+- Part 9（2026-12-16）最終: `20261216_042330_15184_20908513` → **PASS**
+- Part 10（2026-12-16）最終: `20261216_044012_13684_f1f890e9` → **PASS**
 
 ---
 
-## 6. 検証済み範囲と残存未検証スコープ（Phase 6-1\~6-3 反映）
+## 6. 検証済み範囲と残存未検証スコープ（Phase 6-1\~6-5 反映）
 
-### 6-1. Phase 6-1\~6-3 にて実機検証済みの項目
+### 6-1. Phase 6-1\~6-5 にて実機検証済みの項目
 
-以下の項目は Part 6\~8（Phase 6-1\~6-3）において、ローカル実機 Docker `pgvector/pgvector:pg16` および Ollama（`bge-m3` 1024次元 / `qwen4-unbound-128k`）を用いて検証済みである（注: 本詳細書が参照する `audit/evidence/*` 原文アーカイブは `.gitignore` 対象のローカル専用アーカイブであり、公開リポジトリには含まれない）。
+以下の項目は Part 6\~10（Phase 6-1\~6-5）において、ローカル実機 Docker `pgvector/pgvector:pg16` および Ollama（`bge-m3` 1024次元 / `qwen4-unbound-128k`）を用いて検証済みである（注: 本詳細書が参照する `audit/evidence/*` 原文アーカイブは `.gitignore` 対象のローカル専用アーカイブであり、公開リポジトリには含まれない）。
 
 | 検証項目 | 実行条件・環境 | 結果 |
 |---|---|---|
-| `AiAssistantApplicationTests.contextLoads()` / 全単体・結合テスト | `.\gradlew.bat check --rerun-tasks`（`CI=true`、Docker `pgvector/pgvector:pg16`） | **PASS**（`31s`, `runRagEval` `30/30`, `verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` PASS） |
-| 同時承認競合（`200`/`409`）・注入境界・`dev` シーダー隔離 | `ApprovalConcurrencyIntegrationTest`、`PromptInjectionGuardTest`、`DevSeedInitializerTest` | **PASS**（`approve+approve`/`approve+reject` 実 DB 競合 `200`/`409`・CI `49464940211` PASS） |
-| 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`、`LivePgvectorOllamaE2ETest`、Part 7 シーダー修正前リビジョン） | **PASS**（`41s`, 匿名 401・HTTP Basic・RBAC 5 ケース・400 検証/注入遮断・`audit_logs` 永続化） |
-| `Qwen + Codex` L1\~L4 パイプライン | `run_pipeline_core.ps1 -SkipBuild -Phase "PostDiff"`（Run `20261215_044704_30244_d5764a54`） | **PASS**（`44s`, `OPEN = 0`, `TOTAL = 51`） |
-| 最新ハーネス・メトリクス・エンジン同期ゲート | `generate_audit_metrics.ps1 -CheckDocs`、`check_engine_sync.ps1 -ManifestOnly`、PS 5.1 Pester、`.\gradlew.bat check` | **PASS**（`QUEUE=92`, `RUNS=402`, `EVIDENCE=68`, PS 5.1 Pester `112/112`, `FILES=37 SYNCED`, `runRagEval` `30/30` `2.80ms`） |
+| `AiAssistantApplicationTests.contextLoads()` / 全単体・結合テスト | `.\gradlew.bat check`（事前 L0、および `CI=true` Docker `pgvector/pgvector:pg16`） | **PASS**（事前 L0 `10s`, `runRagEval` `30/30` `2.83ms`, `verifyConfigConsistency`・`verifySanitization`・`verifyZeroKorean` PASS） |
+| 最新リビジョン同時承認競合（`200`/`409`）・注入境界・実 DB 統合 | `.\gradlew.bat integrationTest`（`RUN_CONCURRENCY_TESTS=true`, Docker `pgvector/pgvector:pg16`） | **PASS**（`AiAssistantApplicationTests`・`ApprovalConcurrencyIntegrationTest`・`PostgresRepositoryIntegrationTest` 全 PASS） |
+| 最新リビジョン実機 PostgreSQL（`pgvector`）+ Ollama E2E | `.\gradlew.bat liveE2eTest`（`RUN_LIVE_E2E=true`, 遠隔 `qwen4-unbound-128k` + ローカル `bge-m3` 1024d） | **PASS**（`45s`, 5 ケース実機質疑応答・RBAC 遮断・`audit_logs` 永続化、`part6_live_e2e_20261216_043533_0e27e1d5.md`） |
+| 最新ハーネス・メトリクス・エンジン同期ゲート | `generate_audit_metrics.ps1 -CheckDocs`、`check_engine_sync.ps1 -ManifestOnly`、PS 5.1 Pester | **PASS**（`QUEUE=92`, `RUNS=404`, `EVIDENCE=70`, PS 5.1 Pester `112/112`, `FILES=37 SYNCED`） |
+| CI `build-and-verify` | GitHub Actions（Part 9 `6fb4162` / Run `49718303351`） | **PASS**（`1m4s`） |
 
 ### 6-2. runRagEval の in-memory-rbac モード位置づけ
 
@@ -660,6 +695,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | `liveEmbeddingVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`bge-m3` 1024d）で実機検証済み。 |
 | `liveChatVerified=false` | `runRagEval` 単体は決定論的スタブを使用。 | `LivePgvectorOllamaE2ETest`（`qwen4-unbound-128k`）で実機検証済み。 |
 
-### 6-3. Phase 6-4 以降の残存未検証スコープ
+### 6-3. v1.0 基準線確定および次期フェーズ（v1.1\~v1.2）スコープ
 
-- **Phase 6-4\~5（Part 9\~10）**: `README.md` への `要求 → RBAC → pgvector → HITL` 構成フロー図および API リクエスト/レスポンス JSON 例の最終整備、最新リビジョン（`ApprovalService` 部署スコープ反映後）での `RUN_LIVE_E2E=true`・`RUN_CONCURRENCY_TESTS=true` 再確認。
+- **v1.0（Phase 0\~6 / Part 1\~10）**: 基盤・認証 RBAC・HITL 承認・30 問評価・実機 `pgvector` + Ollama E2E・`README.md`・4 種証跡書の基準線を確定済み。
+- **v1.1\~v1.2（Phase 7\~8 / Part 11\~20）**: 個人業務テーブル（`payroll_records` / `leave_balances`）と IDOR 防御、Tool Calling・文書投入 API、デモ Web UI / SSE ストリーミングを順次実装予定。
