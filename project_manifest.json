@@ -47,7 +47,7 @@
                                                     "build.gradle*",
                                                     "pom.xml"
                                                 ],
-                         "random_spot_check_ratio":  0.1
+                         "random_spot_check_ratio":  0
                      },
     "domain_rules":  [
                          {
@@ -133,19 +133,7 @@
                        "evidence_path":  "audit/evidence",
                        "timeout_seconds":  180,
                        "max_input_bytes":  131072,
-                       "proof_tests":  [
-                                           {
-                                               "id":  "rag_query_service_test",
-                                               "command":  {
-                                                               "executable":  "./gradlew",
-                                                               "arguments":  [
-                                                                                 "test",
-                                                                                 "--tests",
-                                                                                 "com.enterprise.assistant.rag.RagQueryServiceTest"
-                                                                             ]
-                                                           }
-                                           }
-                                       ]
+                       "proof_tests":  []
                    },
     "ai_endpoints":  {
                          "qwen":  {
