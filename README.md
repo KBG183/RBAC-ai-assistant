@@ -14,9 +14,9 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 3. **監査ログおよびモデル抽象化**:
    - `audit_logs` テーブルに質問者・検索チャンクID・回答・エラー種別を全件記録（例外発生時も `finally` 経路で欠損なく記録）します。
    - OpenAI 互換インターフェース（`ChatClient` / `EmbeddingClient`、実装: `OpenAiCompatibleChatClient` / `OpenAiCompatibleEmbeddingClient`）により、設定値のみでローカル Ollama と商用 API を切り替え可能です。
-4. **自動評価および実機 E2E 基盤（Phase 5\~6-3 実装・検証済み）**:
+4. **自動評価および実機 E2E 基盤（Phase 5\~6-5 実装・検証済み / v1.0 基準線確定）**:
    - **30問自動評価セット**: 権限外文書の遮断率および根拠整合性を検証する `rag_eval_dataset_30.json`、`RagEvaluationCli`、`EvalReportFormatter`、Gradle `runRagEval` タスクを実装済みです。
-   - **実機 E2E・同時競合・クロス監査（Phase 6-1\~6-3 完了）**: 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）による `LivePgvectorOllamaE2ETest`（`./gradlew liveE2eTest` / `RUN_LIVE_E2E=true`）、同時承認競合テスト `ApprovalConcurrencyIntegrationTest`（`RUN_CONCURRENCY_TESTS=true` または `CI=true`）、および `Qwen + Codex` クロス監査を完了しています。
+   - **実機 E2E・同時競合・クロス監査（Phase 6-1\~6-5 完了）**: 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）による `LivePgvectorOllamaE2ETest`（`./gradlew liveE2eTest` / `RUN_LIVE_E2E=true`）、同時承認競合テスト `ApprovalConcurrencyIntegrationTest`（`RUN_CONCURRENCY_TESTS=true` または `CI=true`）、および `Qwen + Codex` クロス監査を完了しています。
 
 ---
 

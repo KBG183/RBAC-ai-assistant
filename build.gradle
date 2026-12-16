@@ -268,6 +268,32 @@ tasks.register('verifyConfigConsistency') {
 		if (summaryCount != actualQueueCount) {
 			throw new GradleException("Config consistency failed: finding_queue.json count (${actualQueueCount}) != docs/EVIDENCE_REPORT.md (${summaryCount}).")
 		}
+
+		// Guard against metrics_summary.json vs EVIDENCE_REPORT_DETAILED.md §3 drift and missing proof_tests
+		def metricsFile = file('audit/metrics_summary.json')
+		if (metricsFile.exists()) {
+			def metricsJson = slurper.parse(metricsFile, 'UTF-8')
+			def sumRowMatcher = (detailedText =~ /\|\s*\*\*合計\*\*\s*\|\s*[^|]+\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|/)
+			if (sumRowMatcher.find()) {
+				int docRuns = Integer.parseInt(sumRowMatcher.group(1))
+				int docRaw = Integer.parseInt(sumRowMatcher.group(6))
+				int mRuns = (metricsJson?.audit_runs?.total ?: -1) as int
+				int mRaw = (metricsJson?.audit_runs?.raw_findings ?: -1) as int
+				if (mRuns >= 0 && docRuns != mRuns) {
+					throw new GradleException("Config consistency failed: metrics_summary.json runs (${mRuns}) != docs/EVIDENCE_REPORT_DETAILED.md §3 (${docRuns}).")
+				}
+				if (mRaw >= 0 && docRaw != mRaw) {
+					throw new GradleException("Config consistency failed: metrics_summary.json raw_findings (${mRaw}) != docs/EVIDENCE_REPORT_DETAILED.md §3 (${docRaw}).")
+				}
+			}
+		}
+		if (manifest?.governance?.proof_tests instanceof List) {
+			manifest.governance.proof_tests.each { pt ->
+				if (!file(pt.toString()).isFile()) {
+					throw new GradleException("Config consistency failed: registered proof_test not found: ${pt}")
+				}
+			}
+		}
 			def detailedKo = file('docs/EVIDENCE_REPORT_DETAILED_KO.md')
 			if (detailedKo.exists()) {
 				def koText = detailedKo.getText('UTF-8')

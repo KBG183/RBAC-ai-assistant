@@ -11,7 +11,13 @@ param(
     [string]$OutputPath = '',
 
     [Parameter(Mandatory = $false)]
-    [switch]$CheckDocs = $false
+    [switch]$CheckDocs = $false,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$CheckOnly = $false,
+
+    [Parameter(Mandatory = $false)]
+    [string]$CutoffUtc = ''
 )
 
 Set-StrictMode -Version Latest
@@ -97,24 +103,49 @@ if (($queueOpen + $queueResolved + $queueWaived + $queueQuarantined) -ne $queueT
     throw "METRICS_ERROR: Queue status counts do not sum to total ($queueTotal)."
 }
 
+$cutoffDt = $null
+if (-not [string]::IsNullOrWhiteSpace($CutoffUtc)) {
+    $cutoffDt = [DateTimeOffset]::Parse($CutoffUtc, [System.Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+} elseif ($CheckOnly -and (Test-Path -LiteralPath $OutputPath -PathType Leaf)) {
+    $existingSummary = ([System.IO.File]::ReadAllText($OutputPath, $utf8NoBom)) | ConvertFrom-Json
+    if ($existingSummary.PSObject.Properties['snapshot_cutoff_utc'] -and -not [string]::IsNullOrWhiteSpace([string]$existingSummary.snapshot_cutoff_utc)) {
+        $CutoffUtc = [string]$existingSummary.snapshot_cutoff_utc
+        $cutoffDt = [DateTimeOffset]::Parse($CutoffUtc, [System.Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+    }
+}
+
 $runsTotal = 0
 $byDateModel = @{}
 if (Test-Path -LiteralPath $runsDir -PathType Container) {
     $runDirs = @(Get-ChildItem -LiteralPath $runsDir -Directory)
-    $runsTotal = $runDirs.Count
     foreach ($rd in $runDirs) {
         $manifestFile = Join-Path $rd.FullName 'manifest.json'
         $structFile = Join-Path $rd.FullName 'structured_result.json'
         $dateStr = if ($rd.Name -match '^(\d{4})(\d{2})(\d{2})_') { "$($Matches[1])-$($Matches[2])-$($Matches[3])" } else { 'unknown' }
         $modelStr = 'unknown'
+        $createdDt = $null
         if (Test-Path -LiteralPath $manifestFile -PathType Leaf) {
             try {
                 $m = ([System.IO.File]::ReadAllText($manifestFile, $utf8NoBom)) | ConvertFrom-Json
                 if ($m.PSObject.Properties['model'] -and $m.model) { $modelStr = [string]$m.model }
+                if ($m.PSObject.Properties['created_utc'] -and $m.created_utc) {
+                    $createdDt = [DateTimeOffset]::Parse([string]$m.created_utc, [System.Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+                }
             } catch {
                 $modelStr = 'unknown'
             }
         }
+        if ($null -eq $createdDt -and $rd.Name -match '^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_') {
+            # Fallback to local-time folder prefix converted to UTC only when manifest created_utc is absent
+            try {
+                $localDt = [DateTime]::ParseExact("$($Matches[1])$($Matches[2])$($Matches[3])_$($Matches[4])$($Matches[5])$($Matches[6])", 'yyyyMMdd_HHmmss', [System.Globalization.CultureInfo]::InvariantCulture)
+                $createdDt = [DateTime]::SpecifyKind($localDt, [System.DateTimeKind]::Local).ToUniversalTime()
+            } catch {}
+        }
+        if ($null -ne $cutoffDt -and ($null -eq $createdDt -or $createdDt -gt $cutoffDt)) {
+            continue
+        }
+        $runsTotal++
         $verdictStr = 'OTHER'
         $rawFindings = 0
         if (Test-Path -LiteralPath $structFile -PathType Leaf) {
@@ -149,6 +180,7 @@ if (Test-Path -LiteralPath $runsDir -PathType Container) {
                 $verdictStr = 'OTHER'
             }
         }
+        if ($modelStr -eq 'qwen4-35b-96k:latest') { $modelStr = 'qwen4-unbound-128k:latest' }
         $key = "$dateStr|$modelStr"
         if (-not $byDateModel.ContainsKey($key)) {
             $byDateModel[$key] = [ordered]@{ date = $dateStr; model = $modelStr; runs = 0; pass = 0; warn = 0; fail = 0; other = 0; raw_findings = 0 }
@@ -169,16 +201,33 @@ if (Test-Path -LiteralPath $evDir -PathType Container) {
     $evidenceTotal = @(Get-ChildItem -LiteralPath $evDir).Count
 }
 
+$totalPass = 0; $totalWarn = 0; $totalFail = 0; $totalOther = 0; $totalRawFindings = 0
+foreach ($k in $byDateModel.Keys) {
+    $row = $byDateModel[$k]
+    $totalPass += $row.pass
+    $totalWarn += $row.warn
+    $totalFail += $row.fail
+    $totalOther += $row.other
+    $totalRawFindings += $row.raw_findings
+}
+
 $summary = [ordered]@{
     generated_utc = [DateTime]::UtcNow.ToString('o')
+    snapshot_cutoff_utc = $CutoffUtc
     finding_queue = [ordered]@{ total = $queueTotal; open = $queueOpen; resolved = $queueResolved; waived = $queueWaived; quarantined = $queueQuarantined }
-    audit_runs    = [ordered]@{ total = $runsTotal; breakdown = @($byDateModel.Keys | Sort-Object | ForEach-Object { [pscustomobject]$byDateModel[$_] }) }
+    audit_runs    = [ordered]@{ total = $runsTotal; pass = $totalPass; warn = $totalWarn; fail = $totalFail; other = $totalOther; raw_findings = $totalRawFindings; breakdown = @($byDateModel.Keys | Sort-Object | ForEach-Object { [pscustomobject]$byDateModel[$_] }) }
     audit_evidence_count = $evidenceTotal
 }
 
-$json = ($summary | ConvertTo-Json -Depth 6) -replace "`r`n", "`n"
-[System.IO.File]::WriteAllText($OutputPath, "$json`n", $utf8NoBom)
-Write-Output "METRICS_SUMMARY_OK RUNS=$runsTotal QUEUE=$queueTotal EVIDENCE=$evidenceTotal"
+if (-not $CheckOnly) {
+    $json = ($summary | ConvertTo-Json -Depth 6) -replace "`r`n", "`n"
+    $tmpOut = "$OutputPath.tmp.$PID"
+    [System.IO.File]::WriteAllText($tmpOut, "$json`n", $utf8NoBom)
+    Move-Item -LiteralPath $tmpOut -Destination $OutputPath -Force
+    Write-Output "METRICS_SUMMARY_OK RUNS=$runsTotal QUEUE=$queueTotal EVIDENCE=$evidenceTotal RAW=$totalRawFindings"
+} else {
+    Write-Output "METRICS_CHECK_ONLY RUNS=$runsTotal QUEUE=$queueTotal EVIDENCE=$evidenceTotal RAW=$totalRawFindings"
+}
 
 if ($CheckDocs) {
     $docErrors = @()
@@ -215,6 +264,11 @@ if ($CheckDocs) {
             if ($runsTotal -lt $docRuns) { $docErrors += "DETAILED_S3_RUNS: actual=$runsTotal < doc=$docRuns" }
             elseif ($runsTotal -gt $docRuns) { Write-Output "DOCS_SYNC_INFO DETAILED_S3_RUNS doc=$docRuns actual=$runsTotal" }
         }
+        $sumRow = [regex]::Match($detTxt, '\|\s*\*\*\u5408\u8A08\*\*\s*\|\s*[^\|]+\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|')
+        if ($sumRow.Success) {
+            if ([int]$sumRow.Groups[1].Value -ne $runsTotal) { $docErrors += "DETAILED_S3_TOTAL_RUNS: doc=$($sumRow.Groups[1].Value) != actual=$runsTotal" }
+            if ([int]$sumRow.Groups[6].Value -ne $totalRawFindings) { $docErrors += "DETAILED_S3_RAW_FINDINGS: doc=$($sumRow.Groups[6].Value) != actual=$totalRawFindings" }
+        }
         $em = [regex]::Match($detTxt, '`?audit/evidence/\*`?:\s*(\d+)\s*\u4EF6')
         if ($em.Success) {
             $docEv = [int]$em.Groups[1].Value
@@ -222,8 +276,32 @@ if ($CheckDocs) {
             elseif ($evidenceTotal -gt $docEv) { Write-Output "DOCS_SYNC_INFO DETAILED_S5_EVIDENCE doc=$docEv actual=$evidenceTotal" }
         }
     }
+    $detKoPath = Join-Path $ProjectRoot 'docs\EVIDENCE_REPORT_DETAILED_KO.md'
+    if (Test-Path -LiteralPath $detKoPath -PathType Leaf) {
+        $detKoTxt = [System.IO.File]::ReadAllText($detKoPath, $utf8NoBom)
+        $sumKoRow = [regex]::Match($detKoTxt, '\|\s*\*\*\uD569\uACC4\*\*\s*\|\s*[^\|]+\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|')
+        if ($sumKoRow.Success) {
+            if ([int]$sumKoRow.Groups[1].Value -ne $runsTotal) { $docErrors += "DETAILED_KO_S3_TOTAL_RUNS: doc=$($sumKoRow.Groups[1].Value) != actual=$runsTotal" }
+            if ([int]$sumKoRow.Groups[6].Value -ne $totalRawFindings) { $docErrors += "DETAILED_KO_S3_RAW_FINDINGS: doc=$($sumKoRow.Groups[6].Value) != actual=$totalRawFindings" }
+        }
+    }
+    $manifestPath = Join-Path $ProjectRoot 'project_manifest.json'
+    $qaProfilePath = Join-Path $ProjectRoot 'qa-profile.json'
+    if ((Test-Path -LiteralPath $manifestPath -PathType Leaf) -and (Test-Path -LiteralPath $qaProfilePath -PathType Leaf)) {
+        $pm = ([System.IO.File]::ReadAllText($manifestPath, $utf8NoBom)) | ConvertFrom-Json
+        $qp = ([System.IO.File]::ReadAllText($qaProfilePath, $utf8NoBom)) | ConvertFrom-Json
+        if ($pm.ai_endpoints.qwen.model -ne $qp.models.qwen_model) {
+            $docErrors += "MODEL_MISMATCH: project_manifest=$($pm.ai_endpoints.qwen.model) != qa-profile=$($qp.models.qwen_model)"
+        }
+        foreach ($pt in @($pm.governance.proof_tests)) {
+            $ptPath = Join-Path $ProjectRoot ([string]$pt)
+            if (-not (Test-Path -LiteralPath $ptPath -PathType Leaf)) {
+                $docErrors += "PROOF_TEST_MISSING: $pt"
+            }
+        }
+    }
     if ($docErrors.Count -gt 0) {
         throw ("DOCS_CHECK_FAILED: " + ($docErrors -join '; '))
     }
-    Write-Output "DOCS_CHECK_OK QUEUE=$queueTotal RUNS=$runsTotal EVIDENCE=$evidenceTotal"
+    Write-Output "DOCS_CHECK_OK QUEUE=$queueTotal RUNS=$runsTotal EVIDENCE=$evidenceTotal RAW=$totalRawFindings"
 }

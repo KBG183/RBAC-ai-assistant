@@ -35,4 +35,4 @@
 ## 4. 品質・ガバナンスゲート（`universal-audit-core`）
 - **L0**: `verify_sanitization.ps1`（機密情報 / PII / 日本語・文字種検査）、`check_engine_sync.ps1 -ManifestOnly`、`verify_commit_msg.ps1`。
 - **L1\~L4**: `run_pipeline_core.ps1` + `manage_finding_queue.ps1`（`audit/finding_queue.json`）。
-- **Proof Tests**: コアとなる RBAC・HITL・監査ログのテストを `project_manifest.json`（`governance.proof_tests`）に登録する。
+- **Proof Tests**: v1.0 では `governance.proof_tests` は未登録（`[]`）かつエンジン側の強制検証は未実装であり、v1.1 以降のエンジン対応後にコアとなる RBAC・HITL・監査ログのテストを登録・有効化する予定。

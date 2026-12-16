@@ -1,5 +1,6 @@
 {
-    "generated_utc":  "2026-12-16T04:44:05.7252698Z",
+    "generated_utc":  "2026-12-16T05:49:57.5124483Z",
+    "snapshot_cutoff_utc":  "2026-12-16T04:44:05.7252698Z",
     "finding_queue":  {
                           "total":  92,
                           "open":  0,
@@ -9,6 +10,11 @@
                       },
     "audit_runs":  {
                        "total":  404,
+                       "pass":  215,
+                       "warn":  87,
+                       "fail":  84,
+                       "other":  18,
+                       "raw_findings":  638,
                        "breakdown":  [
                                          {
                                              "date":  "2026-12-10",
@@ -22,7 +28,7 @@
                                          },
                                          {
                                              "date":  "2026-12-10",
-                                             "model":  "qwen4-35b-96k:latest",
+                                             "model":  "qwen4-unbound-128k:latest",
                                              "runs":  1,
                                              "pass":  1,
                                              "warn":  0,
@@ -72,19 +78,9 @@
                                          },
                                          {
                                              "date":  "2026-12-14",
-                                             "model":  "qwen4-35b-96k:latest",
-                                             "runs":  6,
-                                             "pass":  6,
-                                             "warn":  0,
-                                             "fail":  0,
-                                             "other":  0,
-                                             "raw_findings":  0
-                                         },
-                                         {
-                                             "date":  "2026-12-14",
                                              "model":  "qwen4-unbound-128k:latest",
-                                             "runs":  89,
-                                             "pass":  47,
+                                             "runs":  95,
+                                             "pass":  53,
                                              "warn":  13,
                                              "fail":  25,
                                              "other":  4,
@@ -112,19 +108,9 @@
                                          },
                                          {
                                              "date":  "2026-12-15",
-                                             "model":  "qwen4-35b-96k:latest",
-                                             "runs":  7,
-                                             "pass":  7,
-                                             "warn":  0,
-                                             "fail":  0,
-                                             "other":  0,
-                                             "raw_findings":  0
-                                         },
-                                         {
-                                             "date":  "2026-12-15",
                                              "model":  "qwen4-unbound-128k:latest",
-                                             "runs":  205,
-                                             "pass":  133,
+                                             "runs":  212,
+                                             "pass":  140,
                                              "warn":  70,
                                              "fail":  2,
                                              "other":  0,
@@ -142,5 +128,5 @@
                                          }
                                      ]
                    },
-    "audit_evidence_count":  70
+    "audit_evidence_count":  71
 }

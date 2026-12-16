@@ -82,7 +82,7 @@
   - `.\gradlew.bat integrationTest liveE2eTest --rerun-tasks`（`RUN_CONCURRENCY_TESTS=true`, `RUN_LIVE_E2E=true`, ローカル Docker `pgvector/pgvector:pg16` + 遠隔 `qwen4-unbound-128k` + ローカル `bge-m3` 1024d）→ `BUILD SUCCESSFUL in 45s`（`AiAssistantApplicationTests`・`ApprovalConcurrencyIntegrationTest` `200`/`409`・`PostgresRepositoryIntegrationTest`・`LivePgvectorOllamaE2ETest` 5 ケース PASS、ログ `part6_live_e2e_20261216_043533_0e27e1d5.md`）
   - `tools\universal-audit-core\run_pipeline_core.ps1 -ManifestPath "project_manifest.json" -IncludeClaude`（`20261216_044012_13684_f1f890e9`, `34s`）→ **`PASS`**（L0 `FILES=101 FINDINGS=0`, `OPEN=0 TOTAL=92`, `DOC_LINT_STATUS=PASS`, `High-Risk: False` のため L1 Qwen 単独 Clean PASS）
   - `tools\generate_audit_metrics.ps1 -CheckDocs` → `DOCS_CHECK_OK QUEUE=92 RUNS=404 EVIDENCE=70`（`RESOLVED 82 / WAIVED 10 / OPEN 0`）
-  - GitHub Actions `CI Quality Gate`（コミット `4556d18` / Run `49464940211` / `1m13s`、および Part 9 コミット `6fb4162` / Run `49718303351` / `1m4s`）→ 全ゲート PASS
+  - GitHub Actions `CI Quality Gate`（コミット `4556d18` / Run `49464940211` / `1m13s`、Part 9 コミット `6fb4162` / Run `49718303351` / `1m4s`、および最新コミット `a296b009` / Run `49723408801`）・`Engine CI`（コミット `dde640e9` / Run `49723371881` / `pwsh`・`PS 5.1` Pester `114/114 PASS`）→ 全ゲート PASS
 - **境界条件・分離記録**:
   - `runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク（実 DB / 実埋め込み / 実 LLM は上記 `integrationTest` および `liveE2eTest` で補完検証済み）。
 
