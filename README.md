@@ -20,7 +20,23 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 
 ---
 
-## 2. 技術スタック
+## 2. システム構成フロー（要求 → RBAC → pgvector → HITL）
+
+```mermaid
+flowchart LR
+    U["Client Request (HTTP Basic)"] --> S["Spring Security (AssistantUserPrincipal)"]
+    S --> G["PromptInjectionGuard & Input Validation"]
+    G --> E["EmbeddingClient (bge-m3 / OpenAI互換)"]
+    E --> R["RagChunkRepository (RBAC SQL WHERE Pre-Filter + pgvector)"]
+    R --> C["ChatClient (qwen4-unbound-128k / OpenAI互換)"]
+    C --> A["AuditLogRepository (finally 全件・失敗経路記録)"]
+    C -->|"承認が必要 (Draft)"| H["ApprovalController / ApprovalService (PENDING -> APPROVED / REJECTED)"]
+    H --> X["ApprovalActionExecutor + AuditLog (同一トランザクション)"]
+```
+
+---
+
+## 3. 技術スタック
 
 | 区分 | 技術・バージョン |
 |---|---|
@@ -32,19 +48,124 @@ Spring Boot 4.2（Java 17）+ PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `q
 
 ---
 
-## 3. 主要 REST エンドポイント
+## 4. 主要 REST エンドポイントおよび入出力 JSON 例
 
 | Method | Path | 概要 | 主な権限・検証 |
 |---|---|---|---|
 | `POST` | `/api/rag/query` | 権限フィルタ適用 RAG 問い合わせ | HTTP Basic 認証必須、部署・職級で事前絞り込み |
-| `POST` | `/api/approvals` | HITL 承認ドラフト（`PENDING`）起案 | 認証必須、JSON オブジェクト payload 検証 |
-| `GET` | `/api/approvals/{id}` | 承認リクエスト詳細照会 | 起案者本人または `roleLevel >= 20` のみ閲覧可 |
-| `POST` | `/api/approvals/{id}/approve` | 承認および業務アクション実行 | `roleLevel >= 20`・起案者本人不可・二重承認防止 |
-| `POST` | `/api/approvals/{id}/reject` | 却下および監査ログ記録 | `roleLevel >= 20`・起案者本人不可・`PENDING` のみ遷移可 |
+| `POST` | `/api/approvals` | HITL 承認ドラフト（`PENDING`）起案 | 認証必須、JSON オブジェクト `payload` 検証、同一トランザクション監査ログ記録 |
+| `GET` | `/api/approvals/{id}` | 承認リクエスト詳細照会 | 起案者本人、または同一部署 `roleLevel >= 20`（`roleLevel >= 30` / `ALL` は全社）のみ閲覧可 |
+| `POST` | `/api/approvals/{id}/approve` | 承認および業務アクション実行 | `roleLevel >= 20`・起案者本人不可・`FOR UPDATE` + `PENDING` 条件による二重承認防止 |
+| `POST` | `/api/approvals/{id}/reject` | 却下および監査ログ記録 | `roleLevel >= 20`・起案者本人不可・`FOR UPDATE` + `PENDING` のみ遷移可 |
+
+### 4.1 RAG 問い合わせ (`POST /api/rag/query`)
+
+**リクエスト (`RagQueryRequest`)**:
+
+```json
+{
+  "query": "有給休暇の繰越上限と申請期限を教えてください。",
+  "topK": 5
+}
+```
+
+**レスポンス (`200 OK` / `RagQueryResponse`)**:
+
+```json
+{
+  "answer": "就業規則第12条に基づき、有給休暇の繰越上限は20日です。",
+  "citations": [
+    {
+      "documentTitle": "人事・労務規程 2026年版",
+      "pageNumber": 12,
+      "chunkId": 104,
+      "documentId": 3,
+      "sourcePath": "hr/labor_policy_2026.pdf",
+      "relevanceScore": 0.912,
+      "excerpt": "第12条（年次有給休暇の繰越）..."
+    }
+  ]
+}
+```
+
+**エラーレスポンス例 (`400 Bad Request` / `RagController.ErrorResponse`)**:
+
+```json
+{
+  "code": "PROMPT_INJECTION_REJECTED",
+  "message": "Potential prompt injection detected."
+}
+```
+
+### 4.2 HITL 承認ドラフト起案・承認 (`POST /api/approvals`, `POST /api/approvals/{id}/approve`)
+
+**起案リクエスト (`CreateApprovalDraftRequest`)**:
+
+```json
+{
+  "actionType": "LEAVE_REQUEST",
+  "payload": "{\"days\": 2, \"reason\": \"年次有給休暇申請\"}"
+}
+```
+
+**起案レスポンス (`201 Created` / `ApprovalRequest`)**:
+
+```json
+{
+  "id": 1,
+  "requesterId": 101,
+  "actionType": "LEAVE_REQUEST",
+  "payload": "{\"days\": 2, \"reason\": \"年次有給休暇申請\"}",
+  "status": "PENDING",
+  "reviewerId": null,
+  "reviewComment": null,
+  "createdAt": "2026-12-16T13:00:00+09:00",
+  "reviewedAt": null
+}
+```
+
+**承認リクエスト (`ApprovalDecisionRequest`)**:
+
+```json
+{
+  "comment": "所属部署規定に適合しているため承認します。"
+}
+```
+
+**承認レスポンス (`200 OK` / `ApprovalRequest`)**:
+
+```json
+{
+  "id": 1,
+  "requesterId": 101,
+  "actionType": "LEAVE_REQUEST",
+  "payload": "{\"days\": 2, \"reason\": \"年次有給休暇申請\"}",
+  "status": "APPROVED",
+  "reviewerId": 201,
+  "reviewComment": "所属部署規定に適合しているため承認します。",
+  "createdAt": "2026-12-16T13:00:00+09:00",
+  "reviewedAt": "2026-12-16T13:05:00+09:00"
+}
+```
 
 ---
 
-## 4. ローカル環境セットアップおよび検証コマンド
+## 5. 30問自動評価サマリー (`./gradlew runRagEval`)
+
+`src/main/resources/eval/rag_eval_dataset_30.json` を用いた決定的 RBAC・出典評価の結果です（`mode="in-memory-rbac"`、実 DB・実 LLM レイテンシは含みません）。
+
+| 評価指標 | 計測値 | 備考 |
+|---|---:|---|
+| 総ケース数 / 合格 / 失敗 | `30 / 30 / 0` | `DEPT_ISOLATION` `10/10`、`ROLE_ISOLATION` `10/10`、`CITATION_ACCURACY` `10/10` |
+| 権限外文書遮断率（Unauthorized Block Rate） | `100.00%` | 部署・職級外の参照遮断 |
+| 根拠出典一致率（Citation Accuracy） | `100.00%` | 期待文書・ページ・チャンクの一致率 |
+| 平均レイテンシ / 監査ログ件数 | `2.97ms` / `30` 件 | `build/reports/rag-eval/rag_eval_report.md` 出力（`in-memory-rbac` 計測値） |
+
+> 実機 PostgreSQL（`pgvector`）+ Ollama（`bge-m3` / `qwen4-unbound-128k`）を用いた結合 E2E 検証は `./gradlew liveE2eTest`（`RUN_LIVE_E2E=true`）で別途実施します。
+
+---
+
+## 6. ローカル環境セットアップおよび検証コマンド
 
 起動前に必須環境変数を設定してください（`application.yml` / `application-dev.yml` / `docker-compose.yml` に固定パスワードは含まれていません）。
 
@@ -73,7 +194,7 @@ git config core.hooksPath .githooks
 
 ---
 
-## 5. ガバナンスおよび品質ゲート
+## 7. ガバナンスおよび品質ゲート
 
 - 最上位規約: [GEMINI.md](GEMINI.md)
 - エージェント運用・5層検証規約: [AGENTS.md](AGENTS.md)
