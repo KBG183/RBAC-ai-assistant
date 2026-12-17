@@ -11,17 +11,17 @@
 - **L1: 無料並列インナーループ（`Qwen` `qwen4-unbound-128k:latest` + `Nvidia` `nvidia/nemotron-3-ultra-550b-a55b` / `qa-profile.json` 準拠）**: コスト0円の並列監査を実施し、P0/P1欠陥検知時はクラウドAI呼出を遮断する。
 - **L2: 独立並行アウターゲート（L1結果再利用 + 既定 `Codex CLI`；`Claude` はユーザーの明示的な指示がある場合のみ `-IncludeClaude` で追加）**: L1のPASS確認後、RBAC/IDORバイパス・トランザクション境界・監査欠損・設定漏洩のクロス監査を実行する。
 - **L3: 実証引用・相互反証および失敗テスト再現（Proof-First & Test Rebuttal）**: 指摘された失敗シナリオをJUnit 5テストで再現し、根拠のない推測を却下する。
-- **L4: Fail-Closed判定および監査台帳保存**: 未解決のP0/P1欠陥が存在する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `audit/finding_queue.json` に検証証跡を保存し、`docs/EVIDENCE_REPORT.md` に要約を記録する。
+- **L4: Fail-Closed判定および監査台帳保存**: 未解決のP0/P1欠陥が存在する場合は非ゼロ終了コードで遮断し、`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離した上で、`audit/runs/` および `audit/finding_queue.json` に検証証跡を保存し、`docs/EVIDENCE_REPORT.md` に要約を記録する。
 
 ## 2. 情報優先順位およびSSOT原則
 1. ユーザーからの最新指示 ＞ 2. 本規約 ＞ `AGENTS.md`（施行細則。両者が衝突する場合は本規約を優先する） ＞ 3. ドメイン専門プロンプト（`prompts/`） ＞ 4. `docs/PROJECT_PLAN.md` ＞ 5. 実装コードおよびテスト。  
 仕様の齟齬は独断で補完せずユーザーに確認する。
 
 ## 3. 高リスクルーティングおよびドメイン規約
-`project_manifest.json` および `qa-profile.json` に基づき、以下のファイル群を含む差分は高リスクと判定してL2・L3検証へ昇格する：
-- `*Service.java`, `*Controller.java`, `*Repository.java`, `*Security*.java`
+`project_manifest.json`（`risk_routing.high_risk_patterns`）および `qa-profile.json`（`funnel.high_risk_patterns`）の統一パターン定義に基づき、以下のファイル群を含む差分は高リスクと判定してL2・L3検証へ昇格する：
+- `*Service.java`, `*ServiceImpl.java`, `*Controller.java`, `*Advice.java`, `*Executor.java`, `*ExceptionHandler.java`, `*Repository.java`, `*Mapper*`, `*Security*.java`
 - `*.sql`（Flywayマイグレーションおよび `pgvector` クエリ）
-- `application*.yml`, `build.gradle`, `qa-profile.json`, `project_manifest.json`
+- `application*.yml`, `application*.yaml`, `application*.properties`, `build.gradle*`, `qa-profile.json`, `project_manifest.json`
 
 ## 4. インナーループ・アウターゲート規律およびコミット承認 (Fail-Closed)
 1. 各パートの標準開発ループは **事前検収（設計・DDL・権限境界の L2 点検: `Qwen + Nvidia + Codex`） → 実装 → 事後検収（L0 + L1 反復収束後、締め時に L2）** とし、実装反復中はコスト0円の L0（`./gradlew check`）＋ L1（`Qwen + Nvidia` 並列）のみを反復する。

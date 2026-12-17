@@ -11,27 +11,21 @@
 4. **プロジェクト固有設定（グローバル規則からの上書き）**:
    - Codexモデル: `gpt-6.3-astra`（`qa-profile.json` `models.codex_default_model` 準拠。グローバル既定 `gpt-6.2-sol` を上書き）。
    - 外部AI呼出ラッパー: `tools/universal-audit-core/call_ai.ps1`（グローバル規則記載の `tools/scripts/call_codex.ps1` は本プロジェクトに存在しない）。
-   - Mode 2 受領書: `scratch/antigravity_review.json` はローカル生成物であり、`scratch/` は追跡対象外のためMode 2実行時のみ作成する。
+   - Mode 2 受領書: `scratch/antigravity_review.json` はローカル生成物であり、`scratch/` は追跡対象外のためMode 2実行時のみ作成する（`qa-profile.json` `require_mode2_receipt: true` は Mode 2 限定適用）。
+   - 1-Shot 交差検収入力検証: `Nvidia 550B` 呼出前に `tools/validate_cross_review_input.ps1` で `metrics_summary.json`・§2 6行表・§3~§6 整合性を事前検証する。
    - `git push` / 削除は `.agents/hooks` により直接実行が遮断されるため、`tools/universal-audit-core/git_push_and_watch.ps1` / `move_to_recycle_bin.ps1` を使用する。
 
 ---
 
 ## 1. 統一多層ハイブリッド検証アーキテクチャ（2-Track & Cross-Role Mode）
-単一障害点および自己監査バイアスを排除するため、決定論的静的解析と多重AIによるFail-Closedパイプラインを `tools/universal-audit-core/run_pipeline_core.ps1` 経由で運用する：
+`GEMINI.md` §1 を最上位SSOTとし、本プロジェクトでは `tools/universal-audit-core/run_pipeline_core.ps1` 経由で以下を運用する：
 
 - **運用モード（Cross-Role Operation Modes）**:
-  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）
-  - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Antigravity`（ユーザーの明示的な指示がある場合のみ `Claude` を追加）
-- **L0: 決定論的ゲート（`./gradlew check`）**:
-  - コンパイル検証、JUnit 5単体/統合テスト、`verifyZeroKorean`、`verifySanitization` を実行。
-- **L1: 日常インナーループ（`Qwen` + `Nvidia 550B` 無料並列）**:
-  - 費用0円。`qwen4-unbound-128k:latest`（ローカル/リモートGPU）と `nvidia/nemotron-3-ultra-550b-a55b`（無料API枠）を `run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` で並列実行する。設計・スクリプト・文書・実装のインナーループは L0 + L1（`-LocalOnly`）で収束させる。
-- **L2: マスターアウターゲート（L1結果再利用 + 既定 `Codex`、ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）**:
-  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動し、L1 の `Qwen + Nvidia` 結果を再利用しつつ `Codex` の1-Shot実行をマイルストーン／フェーズ締め時に標準適用する（`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離し、`P0/P1` のみを遮断対象とする）。
-- **L3: 実証引用・失敗テスト再現（Proof-First）**:
-  - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
-- **L4: Fail-Closed判定および監査台帳保存**:
-  - 未解決のP0/P1欠陥が残存する場合は非ゼロ終了コードで遮断し、`audit/runs/` および `audit/finding_queue.json` に保存し、`docs/EVIDENCE_REPORT.md` に記録する。
+  - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（明示指示時のみ `-IncludeClaude` 追加）
+  - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Antigravity`（明示指示時のみ `-IncludeClaude` 追加）
+- **実行トラック（L0\~L4 は `GEMINI.md` §1 準拠）**:
+  - **L1（日常インナーループ）**: `run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` で `Qwen` + `Nvidia 550B` を並列実行。
+  - **L2（アウターゲート）**: `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により L1 結果を再利用し `Codex` 1-Shot を実行（`P2`/advisory は `l4_advisory_findings.json` へ非遮断分離、`P0/P1` のみ遮断）。
 
 ---
 

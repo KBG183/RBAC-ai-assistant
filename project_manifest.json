@@ -36,16 +36,21 @@
                                                     "*ServiceImpl.java",
                                                     "*Calculator.java",
                                                     "*Controller.java",
+                                                    "*Advice.java",
+                                                    "*Executor.java",
                                                     "*ExceptionHandler.java",
                                                     "*Mapper.java",
                                                     "*Mapper.xml",
+                                                    "*Repository.java",
                                                     "*.sql",
                                                     "src/main/resources/templates/**/*.html",
-                                                    "*SecurityConfig*.java",
-                                                    "src/main/resources/application*.yml",
+                                                    "*Security*.java",
+                                                    "application*.yml",
+                                                    "application*.yaml",
                                                     "src/main/resources/application*.properties",
-                                                    "build.gradle*",
-                                                    "pom.xml"
+                                                    "qa-profile.json",
+                                                    "project_manifest.json",
+                                                    "build.gradle*"
                                                 ],
                          "random_spot_check_ratio":  0
                      },
@@ -124,6 +129,7 @@
                                                "build/",
                                                "target/",
                                                ".gradle/",
+                                               "scratch/",
                                                "audit/",
                                                "logs/"
                                            ]
@@ -133,7 +139,7 @@
                        "finding_queue_path":  "audit/finding_queue.json",
                        "audit_log_path":  "audit/audit.log",
                        "evidence_path":  "audit/evidence",
-                       "timeout_seconds":  180,
+                       "timeout_seconds":  300,
                        "max_input_bytes":  131072,
                        "proof_tests":  []
                    },

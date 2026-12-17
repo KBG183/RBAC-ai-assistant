@@ -20,6 +20,8 @@
     ],
     "exclude_paths": [
       "build/",
+      "target/",
+      ".gradle/",
       "scratch/",
       "audit/",
       "tools/"
@@ -27,20 +29,31 @@
   },
   "funnel": {
     "high_risk_patterns": [
+      "src/main/**/security/*",
+      "src/main/**/auth/*",
       "*Service.java",
+      "*ServiceImpl.java",
+      "*Calculator.java",
       "*Controller.java",
+      "*Advice.java",
+      "*Executor.java",
+      "*ExceptionHandler.java",
+      "*Mapper.java",
+      "*Mapper.xml",
       "*Repository.java",
-      "*Security*.java",
       "*.sql",
+      "src/main/resources/templates/**/*.html",
+      "*Security*.java",
       "application*.yml",
       "application*.yaml",
+      "src/main/resources/application*.properties",
       "qa-profile.json",
       "project_manifest.json",
-      "build.gradle"
+      "build.gradle*"
     ],
     "max_batch_files": 5,
     "max_batch_chars": 12000,
-    "spot_check_percent": 10
+    "spot_check_percent": 0
   },
   "domains": {
     "RAG_SECURITY": {
@@ -74,6 +87,14 @@
         "prompts/domain_spring_java.md"
       ],
       "fallback_file": "src/main/java/com/enterprise/assistant/personal/PersonalWorkRepository.java",
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
+    "TOOL_CALLING": {
+      "path_regex": "(?i)src/(?:main|test)/java/.*/tool/",
+      "prompts": [
+        "prompts/domain_spring_java.md"
+      ],
       "think_level_l1": "off",
       "think_level_l2": "low"
     },
@@ -117,6 +138,7 @@
   },
   "cross_role": {
     "mode2_receipt_path": "scratch/antigravity_review.json",
-    "require_mode2_receipt": true
+    "require_mode2_receipt": true,
+    "require_mode2_receipt_scope": "mode2_only"
   }
 }
