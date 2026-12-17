@@ -1,6 +1,6 @@
 ﻿# プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 92 件台帳・`audit/evidence/*` 70 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 95 件台帳・`audit/evidence/*` 70 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）

@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-15T08:50:44.7476159Z",
+    "updated_utc":  "2026-12-17T05:32:07.0364338Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -1296,6 +1296,48 @@
                       "waive_reason":  "Pre-existing verifyZeroKorean diagnostic in build.gradle:82 reporting only Korean character violations, not secrets.",
                       "waived_utc":  "2026-12-15T08:50:44.6806040Z",
                       "source_sha256":  "9A29A2AFA39B0D907BD95FD1703559C51A6E58FFAB7AD5A9987356FE6BD86EE3"
+                  },
+                  {
+                      "id":  "F-20261217052707-0A519E",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "docs/PART11_DESIGN.md",
+                      "line":  58,
+                      "rule":  "AUDIT",
+                      "evidence":  "Validates `days != null \u0026\u0026 days.compareTo(BigDecimal.ZERO) \u003e 0`.",
+                      "source_run_id":  "20261217_052423_19320_52d9f2bf",
+                      "created_utc":  "2026-12-17T05:27:07.9008740Z",
+                      "resolution_evidence":  "Enforced days.setScale(2, RoundingMode.UNNECESSARY) in PersonalWorkRepository.deductLeaveDays and docs/PART11_DESIGN.md with regression test.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-17T05:28:24.7032397Z"
+                  },
+                  {
+                      "id":  "F-20261217052707-816E00",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "docs/PART11_DESIGN.md",
+                      "line":  35,
+                      "rule":  "AUDIT",
+                      "evidence":  "total_days     NUMERIC(5, 2) NOT NULL CHECK (total_days \u003e= 0),",
+                      "source_run_id":  "20261217_052423_19320_52d9f2bf",
+                      "created_utc":  "2026-12-17T05:27:07.9048744Z",
+                      "resolution_evidence":  "Added \u003c\u003e \u0027NaN\u0027::numeric CHECK constraints on total_days, used_days, remaining_days in V2__personal_work_tables.sql and docs/PART11_DESIGN.md.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-17T05:28:25.1853108Z"
+                  },
+                  {
+                      "id":  "F-20261217053140-CEE19B",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java",
+                      "line":  89,
+                      "rule":  "null-safety-repository-lookup",
+                      "evidence":  "queryForObject throws EmptyResultDataAccessException when no row is found; the subsequent null-check is unreachable. If the INSERT_USER_SQL ON CONFLICT DO NOTHING races with a concurrent delete, the exception propagates and aborts the entire @Transactional seeding loop.",
+                      "source_run_id":  "20261217_053027_3744_58d6a818",
+                      "created_utc":  "2026-12-17T05:31:40.3558993Z",
+                      "resolution_evidence":  "Replaced queryForObject with empty-safe jdbcTemplate.query(...).stream().findFirst() in DevSeedInitializer.java.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-17T05:32:07.0274348Z"
                   }
               ]
 }

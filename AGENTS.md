@@ -24,10 +24,10 @@
   - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Antigravity`（ユーザーの明示的な指示がある場合のみ `Claude` を追加）
 - **L0: 決定論的ゲート（`./gradlew check`）**:
   - コンパイル検証、JUnit 5単体/統合テスト、`verifyZeroKorean`、`verifySanitization` を実行。
-- **L1: 日常インナーループ（ローカル Qwen 単独）**:
-  - 費用0円。`run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` または `audit_with_hermes.ps1` で反復実行。スクリプト・フック・文書変更のインナーループは L0 + L1（`-LocalOnly`）で収束させる。
-- **L2: マスターアウターゲート（既定 `Qwen + Codex`、ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）**:
-  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動して `Qwen + Codex` の1-Shot実行をマイルストーン／フェーズ締め時に標準適用する（`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離し、`P0/P1` のみを遮断対象とする）。
+- **L1: 日常インナーループ（`Qwen` + `Nvidia 550B` 無料並列）**:
+  - 費用0円。`qwen4-unbound-128k:latest`（ローカル/リモートGPU）と `nvidia/nemotron-3-ultra-550b-a55b`（無料API枠）を `run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` で並列実行する。設計・スクリプト・文書・実装のインナーループは L0 + L1（`-LocalOnly`）で収束させる。
+- **L2: マスターアウターゲート（L1結果再利用 + 既定 `Codex`、ユーザーの明示的な指示がある場合のみ `-IncludeClaude` で `Claude` を追加）**:
+  - `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により `audit/finding_queue.json` と連動し、L1 の `Qwen + Nvidia` 結果を再利用しつつ `Codex` の1-Shot実行をマイルストーン／フェーズ締め時に標準適用する（`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離し、`P0/P1` のみを遮断対象とする）。
 - **L3: 実証引用・失敗テスト再現（Proof-First）**:
   - 指摘された失敗シナリオは失敗するJUnit 5テストとして再現し、`./gradlew check` で機械検証する。
 - **L4: Fail-Closed判定および監査台帳保存**:
@@ -39,11 +39,16 @@
 
 ```mermaid
 flowchart LR
-    A["L0: Deterministic Gate<br>(./gradlew check)"] --> B["L1: Inner Loop<br>(Local Qwen)"]
-    B --> C["L2: Independent Parallel<br>(Qwen + Codex)"]
+    A["L0: Deterministic Gate<br>(./gradlew check)"] --> B["L1: Inner Loop<br>(Qwen + Nvidia 550B)"]
+    B --> C["L2: Outer Gate<br>(L1 Reuse + Codex)"]
     C --> D["L3: Proof-First Rebuttal<br>(JUnit 5 / Cross-Judge)"]
     D --> E["L4: Fail-Closed Gate<br>(Evidence & Ledger)"]
 ```
+
+### パート標準開発ループ（事前検収 → 実装 → 事後検収）
+1. **事前検収**: 実装着手前に設計案・DDL・セキュリティ境界（RBAC・IDOR・トランザクション）を **L2（`Qwen + Nvidia 550B + Codex(gpt-6.3-astra)`）** で事前点検する。
+2. **実装**: 事前検収の指摘事項を反映し、コード・マイグレーション・テストを実装する（Mode 1 / Mode 2）。実装中の修正反復はコスト0円の L0（`./gradlew check`）＋ L1（`Qwen + Nvidia 550B` 並列）で収束させる。
+3. **事後検収**: 実装後に L0＋L1 で収束させたうえで、パート／マイルストーン締め時に L2（`Codex` 1-Shot）および L3/L4（`OPEN = 0`）で完了とする。
 
 ---
 

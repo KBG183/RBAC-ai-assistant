@@ -147,6 +147,11 @@
                          "codex":  {
                                        "executable":  "codex",
                                        "model":  "gpt-6.3-astra"
-                                   }
+                                   },
+                         "nvidia":  {
+                                        "url":  "https://integrate.api.nvidia.com/v1/chat/completions",
+                                        "model":  "nvidia/nemotron-3-ultra-550b-a55b",
+                                        "enabled":  true
+                                    }
                      }
 }

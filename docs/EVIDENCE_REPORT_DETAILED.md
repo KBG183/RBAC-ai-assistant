@@ -9,7 +9,7 @@
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 10）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 404 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 92 件）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 95 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 70 件）
 - §6: 未検証スコープおよび残存制約
 
@@ -477,9 +477,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 92 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 95 件）
 
-全項目総数: **92 件**（RESOLVED 82 件 / WAIVED 10 件 / OPEN 0 件）
+全項目総数: **95 件**（RESOLVED 85 件 / WAIVED 10 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -575,6 +575,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 90 | `F-20261215085029-F63983` | WAIVED | P1 | `build.gradle:120` | AUDIT | 認証情報サニタイズ正規表現（`${VAR}` 例外含む）を意図的設計範囲として免除。 |
 | 91 | `F-20261215085029-D344EE` | WAIVED | P1 | `project_manifest.json:118` | AUDIT | `build.gradle` と同一の正規表現 SSOT を意図的設計範囲として免除。 |
 | 92 | `F-20261215085029-09F681` | WAIVED | P1 | `build.gradle:82` | AUDIT | 既存 `verifyZeroKorean` 診断出力（韓国語違反行のみ表示・秘密情報対象外）を設計範囲として免除。 |
+| 93 | `F-20261217052707-0A519E` | RESOLVED | P1 | `docs/PART11_DESIGN.md:58` | AUDIT | `deductLeaveDays` にて `days.setScale(2, RoundingMode.UNNECESSARY)` を強制し小数第 2 位超過入力を拒否。 |
+| 94 | `F-20261217052707-816E00` | RESOLVED | P1 | `docs/PART11_DESIGN.md:35` | AUDIT | `leave_balances` 全残日数カラムへ `<> 'NaN'::numeric` `CHECK` 制約を追加。 |
+| 95 | `F-20261217053140-CEE19B` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:89` | null-safety-repository-lookup | `queryForObject` を空結果安全な `jdbcTemplate.query(...).stream().findFirst()` へ置換。 |
 
 ---
 
