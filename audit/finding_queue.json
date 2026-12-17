@@ -1512,7 +1512,7 @@
                       "status":  "WAIVED",
                       "severity":  "MEDIUM",
                       "file":  "src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java",
-                      "line":  98,
+                      "line":  76,
                       "rule":  "fail-open-unhandled-audit-exception",
                       "evidence":  "requirePrincipal calls recordUnauthorizedAccess which internally calls recordAudit. If the audit insert fails, recordAudit throws AuditLoggingFailureException. This exception is not caught in requirePrincipal and propagates to the controller. The @ExceptionHandler(AuditLoggingFailureException.class) at line 90 catches it and returns 500. However, the intended 401 ResponseStatusException at line 99 is never thrown. The net effect is correct (500 on audit failure), but the code path is non-obvious and the 401 is silently swallowed.",
                       "source_run_id":  "20261217_063804_29656_ddc66d3e",

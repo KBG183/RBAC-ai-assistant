@@ -27,15 +27,25 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @WebMvcTest(PersonalWorkController.class)
-@Import({SecurityConfig.class, DatabaseUserDetailsService.class, BindingFailureAuditAdvice.class})
+@Import({
+    SecurityConfig.class,
+    DatabaseUserDetailsService.class,
+    BindingFailureAuditAdvice.class,
+    PersonalWorkControllerSecurityTest.MethodSecurityProbeConfig.class
+})
 class PersonalWorkControllerSecurityTest {
     @Autowired MockMvc mvc;
     @Autowired BCryptPasswordEncoder encoder;
@@ -192,5 +202,31 @@ class PersonalWorkControllerSecurityTest {
         mvc.perform(get("/api/personal/leave-balances/not-a-year").with(httpBasic("alice", "password")))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("Mandatory audit logging failed."));
+    }
+
+    @Test
+    void methodSecurityEnforcesPreAuthorizeWhenRoleIsInsufficient() throws Exception {
+        var alice = new AssistantUserPrincipal(11L, "alice", encoder.encode("password"), "SALES", 10, "USER");
+        when(accounts.findByUsername("alice")).thenReturn(Optional.of(alice));
+
+        mvc.perform(get("/api/test/method-security-admin").with(httpBasic("alice", "password")))
+                .andExpect(status().isForbidden());
+    }
+
+    @TestConfiguration
+    static class MethodSecurityProbeConfig {
+        @Bean
+        MethodSecurityProbeController methodSecurityProbeController() {
+            return new MethodSecurityProbeController();
+        }
+    }
+
+    @RestController
+    static class MethodSecurityProbeController {
+        @GetMapping("/api/test/method-security-admin")
+        @PreAuthorize("hasRole('ADMIN')")
+        public String adminOnly() {
+            return "ok";
+        }
     }
 }

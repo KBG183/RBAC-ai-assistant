@@ -1,5 +1,5 @@
 {
-    "generated_utc":  "2026-12-17T07:08:25.3444262Z",
+    "generated_utc":  "2026-12-17T07:56:49.0777939Z",
     "snapshot_cutoff_utc":  "",
     "finding_queue":  {
                           "total":  113,
@@ -9,11 +9,11 @@
                           "quarantined":  0
                       },
     "audit_runs":  {
-                       "total":  522,
-                       "pass":  272,
+                       "total":  530,
+                       "pass":  274,
                        "warn":  108,
-                       "fail":  120,
-                       "other":  22,
+                       "fail":  122,
+                       "other":  26,
                        "raw_findings":  785,
                        "breakdown":  [
                                          {
@@ -139,31 +139,31 @@
                                          {
                                              "date":  "2026-12-17",
                                              "model":  "gpt-6.3-astra",
-                                             "runs":  17,
+                                             "runs":  19,
                                              "pass":  0,
                                              "warn":  0,
                                              "fail":  16,
-                                             "other":  1,
+                                             "other":  3,
                                              "raw_findings":  36
                                          },
                                          {
                                              "date":  "2026-12-17",
                                              "model":  "nvidia/nemotron-3-ultra-550b-a55b",
-                                             "runs":  38,
-                                             "pass":  21,
+                                             "runs":  41,
+                                             "pass":  22,
                                              "warn":  1,
-                                             "fail":  16,
+                                             "fail":  18,
                                              "other":  0,
                                              "raw_findings":  33
                                          },
                                          {
                                              "date":  "2026-12-17",
                                              "model":  "qwen4-unbound-128k:latest",
-                                             "runs":  58,
-                                             "pass":  34,
+                                             "runs":  61,
+                                             "pass":  35,
                                              "warn":  19,
                                              "fail":  3,
-                                             "other":  2,
+                                             "other":  4,
                                              "raw_findings":  58
                                          }
                                      ]
