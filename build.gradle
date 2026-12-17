@@ -417,6 +417,12 @@ tasks.register('runRagEval', JavaExec) {
 	}
 }
 
+tasks.register('innerCheck') {
+	group = 'verification'
+	description = 'Fast mid-sprint inner-loop gate (unit/security tests, zero-Korean, sanitization) without doc-sync lock.'
+	dependsOn 'test', 'verifyZeroKorean', 'verifySanitization'
+}
+
 tasks.named('check') {
 	dependsOn 'runRagEval', 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
 	if (Boolean.parseBoolean(System.getenv('CI') ?: 'false') || Boolean.parseBoolean(System.getenv('RUN_CONCURRENCY_TESTS') ?: 'false') || project.hasProperty('withDbTests')) {

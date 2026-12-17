@@ -1,5 +1,6 @@
 package com.enterprise.assistant.rag;
 
+import com.enterprise.assistant.audit.AuditLogRepository;
 import com.enterprise.assistant.config.SecurityConfig;
 import com.enterprise.assistant.security.AssistantUserPrincipal;
 import com.enterprise.assistant.security.DatabaseUserDetailsService;
@@ -30,6 +31,7 @@ class RagControllerSecurityTest {
     @Autowired BCryptPasswordEncoder encoder;
     @MockitoBean RagQueryService service;
     @MockitoBean UserAccountRepository accounts;
+    @MockitoBean AuditLogRepository auditLogRepository;
 
     @Test
     void anonymousQueryRequiresAuthentication() throws Exception {

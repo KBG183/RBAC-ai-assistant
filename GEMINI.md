@@ -37,7 +37,7 @@ GitHub公開成果物（`src/`, `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/
 ## 7. 事前検証および1-Shot文書同期プロトコル
 コード変更時は対応するテストおよび `./gradlew check` の通過を必須とし、未検証スコープ（実DB未接続環境など）は明示的に分離して記録する。`1-Shot同期`（ワンショット同期）指示時は以下を単一バッチで実行する：
 1. **詳細証跡書 `§2` 6行表記録義務**: 要約版のみを更新せず、`docs/EVIDENCE_REPORT_DETAILED*.md` の `§2` へ当日の事象を6行表形式（`発生日時・ツール/モデル`・`エラー/所見`・`根本原因`・`是正措置`・`再発防止・改善策`・`検証証明`）で記録し、Part/Phase体系と整合させる。
-2. **役割分離（ローカルQwen初稿＋Antigravity検収）**: 証跡詳細初稿の生成はローカルQwen（`qa-profile.json` 準拠）へ委任し、Antigravityはファイルパス・行番号・実測数値・ビルドゲート整合性を交差検収した上で反映する。
+2. **役割分離（ローカルQwen初稿＋Nvidia 550B・Antigravity交差検収）**: 証跡詳細初稿の生成はローカルQwen（`qa-profile.json` 準拠）へ委任し、Nvidia 550B（論理・網羅性・Part/Phase整合）および Antigravity（ファイルパス・行番号・実測数値・ビルドゲート整合性）が並列で交差検収した上で反映する。
 3. **日韓4種同時同期・§3〜§6実測反映とゲート検証**: `docs/EVIDENCE_REPORT.md` / `docs/EVIDENCE_REPORT_KO.md` / `docs/EVIDENCE_REPORT_DETAILED.md` / `docs/EVIDENCE_REPORT_DETAILED_KO.md`（および計画変更時は `docs/PROJECT_PLAN*.md`）を同時に同期し、詳細証跡書の `§3`（`audit/runs/` 集計）・`§4`（`finding_queue.json` 全件台帳）・`§5`（`audit/evidence/*` アーカイブ）・`§6`（検証済み範囲と残存未検証スコープ）を実測値と一致させた上で、`docs/daily_audit_temp.log` を整理し `./gradlew check` の通過を確認する。
 
 ## 8. インラインPowerShell実行制限 (INCIDENT-62)

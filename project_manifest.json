@@ -106,7 +106,9 @@
                              "id":  "pack_ai-rag-rbac",
                              "prompt_path":  "prompts/pack_ai-rag-rbac.md",
                              "target_patterns":  [
-                                                     "src/main/**/*.java",
+                                                     "src/main/**/rag/**/*.java",
+                                                     "src/main/**/eval/**/*.java",
+                                                     "src/main/**/ai/**/*.java",
                                                      "src/main/resources/application*",
                                                      "src/main/resources/db/**/*.sql",
                                                      "src/main/resources/mapper/**/*.xml"

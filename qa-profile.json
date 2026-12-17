@@ -68,6 +68,15 @@
       "think_level_l1": "off",
       "think_level_l2": "low"
     },
+    "PERSONAL_WORK": {
+      "path_regex": "(?i)personal",
+      "prompts": [
+        "prompts/domain_spring_java.md"
+      ],
+      "fallback_file": "src/main/java/com/enterprise/assistant/personal/PersonalWorkRepository.java",
+      "think_level_l1": "off",
+      "think_level_l2": "low"
+    },
     "INFRA_QA": {
       "path_regex": "(?i)^(\\.github/.*|qa-profile\\.json|project_manifest\\.json|build\\.gradle)$",
       "prompts": [

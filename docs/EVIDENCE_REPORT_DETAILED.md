@@ -1,16 +1,16 @@
-﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 10 全件詳細ログ）
+﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 12 全件詳細ログ）
 
 ## 1. 本詳細証跡書の構成と要約版との役割分担
 
-本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 10（2026-12-16）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
+本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 12（2026-12-17）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
 
 要約版（高レベルな進捗概要・アーキテクチャ統制・主要メトリクス一覧）は [EVIDENCE_REPORT.md](EVIDENCE_REPORT.md) を参照されたい。本詳細証跡書は、各事象の完全な再現性・追跡可能性・監査証跡としての役割を担い、要約版で参照される根拠資料として機能する。
 
 **構成:**
-- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 10）
-- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 404 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 95 件）
-- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 70 件）
+- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 12）
+- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 522 ランディレクトリ）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 113 件）
+- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 87 件）
 - §6: 未検証スコープおよび残存制約
 
 ---
@@ -454,9 +454,24 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-16）
+### Part 11~12（2026-12-17）: Phase 7-1 — 個人業務テーブル・IDOR 防御・パイプライン改善
 
-全 AI 監査実行ディレクトリ総数: **404**
+#### 事象 11-1: 個人業務サービス・IDOR 防御・全経路監査・汎用エンジン堅牢化
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-17 / Phase 7-1 / `qwen4-unbound-128k:latest`・`nvidia/nemotron-3-ultra-550b-a55b`・`gpt-6.3-astra`・Gradle `innerCheck` |
+| **エラー/所見** | Part 12（`PersonalWorkService`・`PersonalWorkController`）の事前/事後監査にて、① `validatePrincipal` の `roleLevel` 検証漏れ（P0）、② バインディング失敗・未認証拒否・`httpBasic` 経路の監査欠落および `auditLogs` 失敗時の例外隠蔽（P1）、③ 監査ログ上の生 `username`/生 URI 露出（P1）、④ 汎用エンジンの 5-Pass 逐次ボトルネック・`WAIVED` 再登録・隔離ファイル再流入・L3 チャレンジャー誤判定（`exit=1` 時の有効 JSON 破棄）を検出。 |
+| **根本原因** | サーバー検証済み Principal の全項目ガード・Fail-Closed 監査例外伝播（`AuditLoggingFailureException`）・許可リスト DTO/操作名マッピングが初期実装に不足しており、汎用エンジン側も `WAIVED` ハッシュ未付与時の重複抑制や L3 有効 JSON 判定が未整備だったため。 |
+| **是正措置** | (1) `PersonalWorkService`（`userId > 0` / `roleLevel > 0` / `assertOwnership` / 仮名 `user#<id>` / `AuditLoggingFailureException`）・`PersonalWorkController`（`@PreAuthorize("isAuthenticated()")`）・`BindingFailureAuditAdvice`（3 コントローラ統一バインディング監査）・`SecurityConfig`（`httpBasic` + `exceptionHandling` 共通 `AuthenticationEntryPoint` 必須監査、`resolveAuditOperation` 許可リスト）を実装。(2) 汎用エンジン（`A-1` Nvidia 並列上限 3、`A-2` `source_sha256`/`evidence_sha256` 重複抑制、`A-3` `finding_queue_quarantine.json` 除外、`A-4` L3 診断・リトライ・独立フォールバック・`$hasValidRebuttal` 修正、`A-5` `run_pre_audit_parallel.ps1`、セッション既定クラウド上限解除 `MaxCloudCallsPerSession=0`）およびプロジェクト 4（`B-1` `pack_ai-rag-rbac` 範囲限定、`B-2` `innerCheck` タスク追加、`GEMINI.md` §7.2 Nvidia クロスレビュー追加）を適用。 |
+| **再発防止・改善策** | 1-Shot 証跡同期に Nvidia 550B クロスレビューを恒久化し、事前設計監査を並列ラッパー（`run_pre_audit_parallel.ps1`）へ統一。`audit/finding_queue.json` 全 113 件を `RESOLVED 97 / WAIVED 16 / OPEN 0` に収束。 |
+| **検証証明** | `./gradlew innerCheck`（`:test`, `:verifySanitization`, `:verifyZeroKorean`）`BUILD SUCCESSFUL`、`generate_audit_metrics.ps1`（`RUNS=520`, `QUEUE=113`, `EVIDENCE=87`, `RAW=785`）、`./gradlew check`（`:verifyConfigConsistency`・`runRagEval` `30/30` 含む）`BUILD SUCCESSFUL`。注: `PostgresRepositoryIntegrationTest#personalWorkIsolatesUsersAndDeductsLeaveAtomically` は `CI=true` 環境変数条件付きのためローカルではコンパイルのみ確認済み（実 PostgreSQL 実行は CI 対象）。 |
+
+---
+
+## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-17）
+
+全 AI 監査実行ディレクトリ総数: **522**
 
 | 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
 |---|---|---|---|---|---|---|---|
@@ -470,16 +485,20 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 2026-12-15 | claude-sonnet-5-5 | 5 | 4 | 0 | 1 | 0 | 2 |
 | 2026-12-15 | gpt-6.3-astra | 39 | 1 | 0 | 27 | 11 | 131 |
 | 2026-12-15 | qwen4-unbound-128k:latest | 212 | 140 | 70 | 2 | 0 | 224 |
-| 2026-12-16 | qwen4-unbound-128k:latest | 2 | 2 | 0 | 0 | 0 | 0 |
-| **合計** | — | **404** | **215** | **87** | **84** | **18** | **638** |
+| 2026-12-16 | gpt-6.3-astra | 2 | 0 | 0 | 1 | 1 | 17 |
+| 2026-12-16 | qwen4-unbound-128k:latest | 5 | 4 | 1 | 0 | 0 | 3 |
+| 2026-12-17 | gpt-6.3-astra | 17 | 0 | 0 | 16 | 1 | 36 |
+| 2026-12-17 | nvidia/nemotron-3-ultra-550b-a55b | 38 | 21 | 1 | 16 | 0 | 33 |
+| 2026-12-17 | qwen4-unbound-128k:latest | 58 | 34 | 19 | 3 | 2 | 58 |
+| **合計** | — | **522** | **272** | **108** | **120** | **22** | **785** |
 
 > ※ 過去の別名 `qwen4-35b-96k:latest` 計 14 件（12-10: 1 件、12-14: 6 件、12-15: 7 件）は集計時に現行 SSOT の `qwen4-unbound-128k:latest` へ正規化統合している。
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 95 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 113 件）
 
-全項目総数: **95 件**（RESOLVED 85 件 / WAIVED 10 件 / OPEN 0 件）
+全項目総数: **113 件**（RESOLVED 97 件 / WAIVED 16 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -578,12 +597,30 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 93 | `F-20261217052707-0A519E` | RESOLVED | P1 | `docs/PART11_DESIGN.md:58` | AUDIT | `deductLeaveDays` にて `days.setScale(2, RoundingMode.UNNECESSARY)` を強制し小数第 2 位超過入力を拒否。 |
 | 94 | `F-20261217052707-816E00` | RESOLVED | P1 | `docs/PART11_DESIGN.md:35` | AUDIT | `leave_balances` 全残日数カラムへ `<> 'NaN'::numeric` `CHECK` 制約を追加。 |
 | 95 | `F-20261217053140-CEE19B` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/config/DevSeedInitializer.java:89` | null-safety-repository-lookup | `queryForObject` を空結果安全な `jdbcTemplate.query(...).stream().findFirst()` へ置換。 |
+| 96 | `F-20261217061528-C81F45` | RESOLVED | P0 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:137` | RBAC_PRE_FILTERING/PRINCIPAL_FAIL_CLOSED_GUARD | `validatePrincipal` に `principal.roleLevel() <= 0` 検証を追加し Fail-Closed 化。 |
+| 97 | `F-20261217062703-FE37DD` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:76` | AUDIT | バインディング失敗時の必須監査記録（生パラメータ値非出力）を追加。 |
+| 98 | `F-20261217062703-9F3731` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:197` | AUDIT | 監査失敗時に `AuditLoggingFailureException` を伝播し原例外を `suppressed` 保持。 |
+| 99 | `F-20261217062924-044C95` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:78` | fail-open-non-atomic-state | バインディング失敗ハンドラ内の監査失敗を HTTP 500 Fail-Closed へ統一。 |
+| 100 | `F-20261217062924-0E04C2` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:78` | AUDIT | 同上（MockMvc 回帰テスト追加）。 |
+| 101 | `F-20261217063149-362D16` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:96` | AUDIT | `requirePrincipal` null 経路に `recordUnauthorizedAccess` 監査を追加。 |
+| 102 | `F-20261217063349-FE9952` | RESOLVED | P1 | `src/test/java/com/enterprise/assistant/personal/PersonalWorkControllerSecurityTest.java:46` | AUDIT | `SecurityConfig` 認証拒否境界（`AuthenticationEntryPoint`）へ必須監査を統合。 |
+| 103 | `F-20261217063657-A693D9` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/config/SecurityConfig.java:51` | AUDIT | `httpBasic` にも同一の監査 `AuthenticationEntryPoint` を適用。 |
+| 104 | `F-20261217063657-08B411` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/config/SecurityConfig.java:25` | AUDIT | `SecurityConfig` で `AuditLogRepository` を必須 DI 注入へ変更。 |
+| 105 | `F-20261217063657-F86C2F` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/config/SecurityConfig.java:26` | AUDIT | 生 URI 記録を `resolveAuditOperation` 許可リスト操作名へ置換。 |
+| 106 | `F-20261217063948-2EADB2` | RESOLVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:158` | fail-open-boxed-equality | `assertOwnership` で正の `userId`・プリミティブ `longValue()` 比較を強制。 |
+| 107 | `F-20261217063948-7DB838` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:62` | fail-open-finally-throw | 監査失敗時 HTTP 500 Fail-Closed（`F-20261217062703-9F3731` 準拠）の意図的仕様として免除。 |
+| 108 | `F-20261217063948-4444CB` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:98` | fail-open-unhandled-audit-exception | 監査障害時の HTTP 500 Fail-Closed 優先仕様として免除。 |
+| 109 | `F-20261217063948-715FF0` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:202` | AUDIT | 監査アクター識別子を仮名 `user#<userId>` へ置換。 |
+| 110 | `F-20261217064211-0E5761` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:208` | fail-open-null-principal-role | `AssistantUserPrincipal.roleLevel()` はプリミティブ `int` のため null アンボクシング不可（誤検知）。 |
+| 111 | `F-20261217064252-97BAB6` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:208` | fail-open-null-principal-role | 同上誤検知（`A-2` 改修前の再登録分）。 |
+| 112 | `F-20261217070445-909B48` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/audit/BindingFailureAuditAdvice.java:62` | fail-open-exception-handler | サービス層で `IllegalArgumentException` を監査済みのため重複記録防止として免除。 |
+| 113 | `F-20261217070445-A1B2E9` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:59` | fail-open-exception-handler | `PersonalWorkService` で `PersonalRecordNotFoundException` 監査済みのため重複防止として免除。 |
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 70 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 87 件）
 
-全パイプラインゲート実行総数: **70 件**（#1\~#68 履歴 + Part 9 `20261216_042330_15184_20908513` LocalOnly `PASS` + Part 10 `20261216_044012_13684_f1f890e9` `-IncludeClaude` L1 Clean `PASS`）
+全パイプラインゲート実行総数: **87 件**（#1\~#70 履歴 + Part 10\~12 2026-12-16\~17 実行分 17 件）
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -657,6 +694,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 68 | `20261215_084946_29452_ecd12377` | FAIL | L4_QUEUE_LOCKED | — |
 | 69 | `20261216_042330_15184_20908513` | **PASS** | L1_LOCAL_ONLY | Part 9 LocalOnly gate (`FILES=101 FINDINGS=0`, `OPEN=0 TOTAL=92`, `DOC_LINT_STATUS=PASS`). |
 | 70 | `20261216_044012_13684_f1f890e9` | **PASS** | L1_LOCAL_ONLY | Part 10 `-IncludeClaude` gate (`High-Risk: False`, L1 Qwen Clean `PASS`, `OPEN=0`). |
+| 71\~87 | `20261216_045517_6884_58e932b8` \~ `20261217_065951_25464_8d49bc1e` | PASS / FAIL | L1~L4 | Part 11\~12 事前/事後監査・パイプライン改善検証（最終 `OPEN=0` 収束）。 |
 
 **集計:**
 - PASS: 9 件（#7, #10, #11, #24, #40, #49, #52, #69, #70）

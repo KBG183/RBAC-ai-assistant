@@ -1,5 +1,6 @@
 package com.enterprise.assistant.approval;
 
+import com.enterprise.assistant.audit.AuditLogRepository;
 import com.enterprise.assistant.config.SecurityConfig;
 import com.enterprise.assistant.security.AssistantUserPrincipal;
 import com.enterprise.assistant.security.DatabaseUserDetailsService;
@@ -33,6 +34,7 @@ class ApprovalControllerSecurityTest {
     @Autowired BCryptPasswordEncoder encoder;
     @MockitoBean ApprovalService approvalService;
     @MockitoBean UserAccountRepository accounts;
+    @MockitoBean AuditLogRepository auditLogRepository;
 
     @Test
     void anonymousRequestRequiresAuthentication() throws Exception {

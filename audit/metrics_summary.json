@@ -1,20 +1,20 @@
 {
-    "generated_utc":  "2026-12-16T05:49:57.5124483Z",
-    "snapshot_cutoff_utc":  "2026-12-16T04:44:05.7252698Z",
+    "generated_utc":  "2026-12-17T07:08:25.3444262Z",
+    "snapshot_cutoff_utc":  "",
     "finding_queue":  {
-                          "total":  92,
+                          "total":  113,
                           "open":  0,
-                          "resolved":  82,
-                          "waived":  10,
+                          "resolved":  97,
+                          "waived":  16,
                           "quarantined":  0
                       },
     "audit_runs":  {
-                       "total":  404,
-                       "pass":  215,
-                       "warn":  87,
-                       "fail":  84,
-                       "other":  18,
-                       "raw_findings":  638,
+                       "total":  522,
+                       "pass":  272,
+                       "warn":  108,
+                       "fail":  120,
+                       "other":  22,
+                       "raw_findings":  785,
                        "breakdown":  [
                                          {
                                              "date":  "2026-12-10",
@@ -118,15 +118,55 @@
                                          },
                                          {
                                              "date":  "2026-12-16",
-                                             "model":  "qwen4-unbound-128k:latest",
+                                             "model":  "gpt-6.3-astra",
                                              "runs":  2,
-                                             "pass":  2,
+                                             "pass":  0,
                                              "warn":  0,
+                                             "fail":  1,
+                                             "other":  1,
+                                             "raw_findings":  17
+                                         },
+                                         {
+                                             "date":  "2026-12-16",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  5,
+                                             "pass":  4,
+                                             "warn":  1,
                                              "fail":  0,
                                              "other":  0,
-                                             "raw_findings":  0
+                                             "raw_findings":  3
+                                         },
+                                         {
+                                             "date":  "2026-12-17",
+                                             "model":  "gpt-6.3-astra",
+                                             "runs":  17,
+                                             "pass":  0,
+                                             "warn":  0,
+                                             "fail":  16,
+                                             "other":  1,
+                                             "raw_findings":  36
+                                         },
+                                         {
+                                             "date":  "2026-12-17",
+                                             "model":  "nvidia/nemotron-3-ultra-550b-a55b",
+                                             "runs":  38,
+                                             "pass":  21,
+                                             "warn":  1,
+                                             "fail":  16,
+                                             "other":  0,
+                                             "raw_findings":  33
+                                         },
+                                         {
+                                             "date":  "2026-12-17",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  58,
+                                             "pass":  34,
+                                             "warn":  19,
+                                             "fail":  3,
+                                             "other":  2,
+                                             "raw_findings":  58
                                          }
                                      ]
                    },
-    "audit_evidence_count":  71
+    "audit_evidence_count":  87
 }

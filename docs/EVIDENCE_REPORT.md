@@ -1,6 +1,6 @@
 ﻿# プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 95 件台帳・`audit/evidence/*` 70 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 113 件台帳・`audit/evidence/*` 87 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
@@ -10,8 +10,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Part 10 / Phase 6-5 v1.0 基準線確定時点）**:
-  - **完了**: Phase 0\~5（Part 1\~5: 基盤・認証RBAC・HITL承認・モデル抽象化・30問評価・汎用エンジン還元）、Phase 6-1（Part 6: 実機 `pgvector` + `bge-m3` + `qwen4-unbound-128k` E2E・文書SSOT・共用エンジン堅牢化）、Phase 6-2（Part 7: `ApprovalConcurrencyIntegrationTest` 同時承認競合 `200`/`409` 実証・`PromptInjectionGuardTest`・2000文字マルチバイト境界・`@Profile("dev")` 冪等シーダー `DevSeedInitializer`・CI `49464940211` PASS）、Phase 6-3（Part 8: `Qwen + Codex` 既定体制統一・`ExtraForbiddenPattern1` / `F-20261215044406-41EF1E` 是正・`OPEN = 0`・パイプライン `PASS`）、Phase 6-4（Part 9: `WAIVED` 10 件精査・`runRagEval` 30/30 再計測・`README.md` 構成図/API例/評価サマリー整備・CI `49718303351` PASS）、Phase 6-5（Part 10: 最新リビジョンでの実機 `pgvector` + Ollama `liveE2eTest` / `integrationTest` 再検証 PASS・4 種証跡書 v1.0 同期）
-  - **次期計画（v1.1\~v1.2）**: Phase 7\~8（Part 11\~20: 個人業務テーブル・IDOR 防御・Tool Calling・文書投入 API・Web UI / SSE）
+  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）
+  - **次期計画（v1.1\~v1.2）**: Phase 7-2\~8（Part 13\~20: Tool Calling・HITL 後続実行器・文書投入 API・Web UI / SSE）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
