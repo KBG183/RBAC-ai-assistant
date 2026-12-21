@@ -110,4 +110,17 @@ class AssistantOrchestratorServiceTest {
         assertEquals(ApprovalStatus.PENDING, response.approvalDraft().status());
         verify(approvalService).createDraft(any(CreateApprovalDraftRequest.class), eq(principal));
     }
+
+    @Test
+    void rejectsBlankQueryAndRecordsAuditLog() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.handleQuery(new AssistantQueryRequest("   "), principal));
+
+        verifyNoInteractions(intentRouter, ragQueryService, personalWorkService, approvalService);
+        verify(auditLogs).insert(
+                eq(11L), eq("alice"), eq("SALES"), eq(10),
+                eq("ASSISTANT_QUERY"), eq(List.of()),
+                eq("[ERROR] IllegalArgumentException"),
+                eq("openai-compatible"), eq("policy-model"), anyLong());
+    }
 }

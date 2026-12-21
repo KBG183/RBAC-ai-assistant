@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.enterprise.assistant.audit.AuditLogRepository;
+import com.enterprise.assistant.audit.BindingFailureAuditAdvice;
 import com.enterprise.assistant.config.SecurityConfig;
 import com.enterprise.assistant.rag.PromptInjectionException;
 import com.enterprise.assistant.security.AssistantUserPrincipal;
@@ -32,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
 @WebMvcTest(AssistantController.class)
-@Import({SecurityConfig.class, DatabaseUserDetailsService.class})
+@Import({SecurityConfig.class, DatabaseUserDetailsService.class, BindingFailureAuditAdvice.class})
 class AssistantControllerSecurityTest {
     @Autowired MockMvc mvc;
     @Autowired BCryptPasswordEncoder encoder;
@@ -80,5 +81,54 @@ class AssistantControllerSecurityTest {
                         .content("{\"query\":\"hello\"}"))
                 .andExpect(status().isGatewayTimeout())
                 .andExpect(jsonPath("$.code").value("AI_PROVIDER_TIMEOUT"));
+    }
+
+    @Test
+    void authenticatedQueryRoutesSuccessfully() throws Exception {
+        var alice = new AssistantUserPrincipal(11L, "alice", encoder.encode("password"), "SALES", 10, "USER");
+        when(accounts.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(orchestratorService.handleQuery(any(), eq(alice)))
+                .thenReturn(new AssistantQueryResponse(
+                        ToolIntent.RAG_QUERY, "Leave policy answer.", null, null, null, null, null));
+
+        mvc.perform(post("/api/assistant/query").with(httpBasic("alice", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What is the leave policy?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("RAG_QUERY"))
+                .andExpect(jsonPath("$.answer").value("Leave policy answer."));
+    }
+
+    @Test
+    void providerFailureReturnsBadGateway() throws Exception {
+        var alice = new AssistantUserPrincipal(11L, "alice", encoder.encode("password"), "SALES", 10, "USER");
+        when(accounts.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(orchestratorService.handleQuery(any(), eq(alice)))
+                .thenThrow(new ResourceAccessException("connection refused"));
+
+        mvc.perform(post("/api/assistant/query").with(httpBasic("alice", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"hello\"}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("AI_PROVIDER_ERROR"));
+    }
+
+    @Test
+    void malformedJsonReturnsBadRequestAndRecordsAuditLog() throws Exception {
+        var alice = new AssistantUserPrincipal(11L, "alice", encoder.encode("password"), "SALES", 10, "USER");
+        when(accounts.findByUsername("alice")).thenReturn(Optional.of(alice));
+
+        mvc.perform(post("/api/assistant/query").with(httpBasic("alice", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{invalid-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Malformed request payload."));
+
+        verifyNoInteractions(orchestratorService);
+        verify(auditLogRepository).insert(
+                eq(11L), eq("user#11"), eq("SALES"), eq(10),
+                eq("BINDING_FAILURE:malformed_json"), eq(List.of()),
+                eq("[ERROR] HttpMessageNotReadableException"),
+                eq("mvc-binding-audit"), eq("none"), anyLong());
     }
 }

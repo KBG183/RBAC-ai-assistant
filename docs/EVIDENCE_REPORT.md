@@ -82,7 +82,7 @@
   - `.\gradlew check`（Part 11~12 最新リビジョン）→ `BUILD SUCCESSFUL`（`:test`, `:verifyConfigConsistency`, `:verifySanitization`, `:verifyZeroKorean`, `runRagEval` `30/30` PASS）
   - `.\gradlew.bat integrationTest liveE2eTest --rerun-tasks`（Part 10 v1.0 基準線: `RUN_CONCURRENCY_TESTS=true`, `RUN_LIVE_E2E=true`, ローカル Docker `pgvector/pgvector:pg16` + 遠隔 `qwen4-unbound-128k` + ローカル `bge-m3` 1024d）→ `BUILD SUCCESSFUL in 45s`（`part6_live_e2e_20261216_043533_0e27e1d5.md`）
   - `tools\generate_audit_metrics.ps1 -CheckDocs` → `DOCS_CHECK_OK`（`finding_queue.json` `OPEN = 0`）
-  - GitHub Actions `CI Quality Gate`（Part 11~12 Run `49999888692`）・`Engine CI`（Run `49999061904`）→ PASS
+  - GitHub Actions `CI Quality Gate`（Part 11~12 Run `49999888692` / Part 13~14 Run `50736525810`, `33s`, `pgvector:pg16` + Flyway V3 + 同時実行 3 件 PASS）・`Engine CI`（Run `49999061904`）→ PASS
 - **境界条件・未検証分離記録**:
   - `runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク（実 DB / 実埋め込み / 実 LLM は Part 10 `liveE2eTest` で検証済み）。
   - Part 11~12 追加の `PostgresRepositoryIntegrationTest#personalWorkIsolatesUsersAndDeductsLeaveAtomically` は `CI=true` 条件付きのため、ローカルではコンパイルのみ確認済み（実 PostgreSQL 実行は CI 対象）。

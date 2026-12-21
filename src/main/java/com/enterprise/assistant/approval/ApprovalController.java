@@ -79,6 +79,12 @@ public class ApprovalController {
         return new ErrorResponse(ex.getMessage());
     }
 
+    @ExceptionHandler(UnsupportedOperationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleUnsupportedAction(UnsupportedOperationException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+
     private static void requirePrincipal(AssistantUserPrincipal principal) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required.");

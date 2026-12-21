@@ -4,6 +4,7 @@ import com.enterprise.assistant.approval.ApprovalController;
 import com.enterprise.assistant.personal.PersonalWorkController;
 import com.enterprise.assistant.rag.RagController;
 import com.enterprise.assistant.security.AssistantUserPrincipal;
+import com.enterprise.assistant.tool.AssistantController;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice(assignableTypes = {
         PersonalWorkController.class,
         ApprovalController.class,
-        RagController.class
+        RagController.class,
+        AssistantController.class
 })
 public class BindingFailureAuditAdvice {
     private static final String AUDIT_PROVIDER = "mvc-binding-audit";

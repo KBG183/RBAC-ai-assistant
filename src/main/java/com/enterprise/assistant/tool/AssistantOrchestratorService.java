@@ -72,9 +72,6 @@ public class AssistantOrchestratorService {
 
     public AssistantQueryResponse handleQuery(AssistantQueryRequest request, AssistantUserPrincipal principal) {
         validatePrincipal(principal);
-        if (request == null || request.query() == null || request.query().isBlank()) {
-            throw new IllegalArgumentException("Valid query is required.");
-        }
 
         long startedNanos = System.nanoTime();
         String auditAction = "ASSISTANT_QUERY";
@@ -82,6 +79,9 @@ public class AssistantOrchestratorService {
         RuntimeException primaryFailure = null;
         boolean auditedInTransaction = false;
         try {
+            if (request == null || request.query() == null || request.query().isBlank()) {
+                throw new IllegalArgumentException("Valid query is required.");
+            }
             String sanitizedQuery = promptInjectionGuard.validateAndSanitizeQuery(request.query());
             ToolRouteDecision decision = intentRouter.route(sanitizedQuery);
             auditAction = "ASSISTANT_QUERY:" + decision.intent().name();

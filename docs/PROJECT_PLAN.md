@@ -26,7 +26,7 @@
 | **Part 9** | Phase 6-4: Finding Queue 解消 & 文書整備 | 未解決指摘の修正、`OPEN = 0` 達成、`README.md` へ `要求→RBAC→pgvector→HITL` 構成図・API 入出力 JSON 例・評価サマリー整備 | `manage_finding_queue.ps1` `OPEN = 0`、README 整合確認 PASS |
 | **Part 10** | Phase 6-5: v1.0 最終証跡確定 & 基準線締め | `EVIDENCE_REPORT.md` v1.0 版確定、`run_pipeline_core.ps1` 最終 PASS、4 大整合性検証 | 全ゲート PASS・実機 `RUN_LIVE_E2E=true` 1 回確認・Working Tree Clean・リモート同期完了 |
 | **Part 11\~12** | Phase 7-1 (v1.1): 個人業務テーブル & IDOR 防御 | `payroll_records` / `leave_balances` 等スキーマ追加、`user_id == principal` 所有権検証ロジック・テスト | 他者データ参照遮断（IDOR）単体・DB 結合テスト PASS |
-| **Part 13\~14** | Phase 7-2 (v1.1): Tool Calling & HITL 後続実行器 | RAG / 個人 Tool / HITL 意図ルーティング、`APPROVED` 遷移時の業務反映 Executor・二重実行防止 | 実機 Ollama Tool 呼出・承認後反映・競合防止・Ollama タイムアウト/実行例外ロールバック及び監査ログテスト PASS |
+| **Part 13\~14** | Phase 7-2 (v1.1): Tool Calling & HITL 後続実行器 | RAG / 個人 Tool / HITL 意図ルーティング、`APPROVED` 遷移時の業務反映 Executor・二重実行防止 | Tool 意図ルーティング（モック `ChatClient` 検証。実機 Ollama Tool 呼出は未検証）・承認後反映・競合防止・タイムアウト/実行例外ロールバック及び監査ログテスト PASS |
 | **Part 15** | Phase 7-3 (v1.1): 文書投入 API & クロス監査 | 管理者向け文書アップロード→分割→`bge-m3` 登録 API、Phase 7 クロス監査・是正 | 文書投入 E2E・形式/サイズ超過及び埋込失敗時ロールバックテスト・L0/L1/L2 指摘解消 PASS |
 | **Part 16\~17** | Phase 8-1 (v1.2): デモ Web UI & SSE ストリーミング | 部署・役職アカウント切替、SSE チャット（出典表示）、HITL 承認トレイ、監査ログ画面 | MockMvc SSE 統合テスト + 核心 1 フロー（アカウント切替→RAG→承認→監査）ブラウザ E2E 確認 PASS |
 | **Part 18** | Phase 8-2 (v1.2): 拡張評価セット & 計測 | 既存 30 問＋Tool IDOR 遮断・誤呼出検証を含む拡張評価ベンチマーク実行 | 拡張評価定量レポート生成およびエンジン同期 PASS |

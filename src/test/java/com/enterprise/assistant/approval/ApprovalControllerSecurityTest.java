@@ -96,4 +96,18 @@ class ApprovalControllerSecurityTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Approval request is already APPROVED."));
     }
+
+    @Test
+    void unsupportedActionTypeReturnsBadRequest() throws Exception {
+        var manager = new AssistantUserPrincipal(33L, "carol", encoder.encode("password"), "SALES", 20, "MANAGER");
+        when(accounts.findByUsername("carol")).thenReturn(Optional.of(manager));
+        when(approvalService.approve(eq(100L), any(), eq(manager)))
+                .thenThrow(new UnsupportedOperationException("Unsupported approval action type: UNKNOWN_ACTION"));
+
+        mvc.perform(post("/api/approvals/100/approve").with(httpBasic("carol", "password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"try\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unsupported approval action type: UNKNOWN_ACTION"));
+    }
 }

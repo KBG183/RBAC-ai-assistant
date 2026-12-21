@@ -8,7 +8,7 @@
 ## 1. 目的および5層ハイブリッド検証アーキテクチャ
 本規約は、RBAC・HITL承認・監査ログおよびモデル抽象化の整合性を担保するための最上位基準である。特定AIモデルへの依存や自己監査バイアスを防ぐため、`AGENTS.md` で定義された2-Track（L0〜L4）および交差運用モード（Mode 1 / Mode 2）Fail-Closed検証体制を `tools/universal-audit-core/run_pipeline_core.ps1` で運用する：
 - **L0: 決定論的ゲート (`./gradlew check`)**: コンパイル検証、JUnit 5単体・統合テスト、Zero-Korean検証（`verifyZeroKorean`）、環境サニタイズ検証（`verifySanitization`）を実行する。
-- **L1: 無料並列インナーループ（`Qwen` `qwen4-unbound-128k:latest` + `Nvidia` `nvidia/nemotron-3-ultra-550b-a55b` / `qa-profile.json` 準拠）**: コスト0円の並列監査を実施し、P0/P1欠陥検知時はクラウドAI呼出を遮断する。
+- **L1: 無料並列インナーループ（`Qwen` `qwen4-unbound-128k:latest` + `Nvidia` `z-ai/glm-5.3-flash`（`nvidia/nemotron-3-ultra-550b-a55b` HTTP 400 `DEGRADED` のため一時切替）/ `qa-profile.json` 準拠）**: コスト0円の並列監査を実施し、P0/P1欠陥検知時はクラウドAI呼出を遮断する。
 - **L2: 独立並行アウターゲート（L1結果再利用 + 既定 `Codex CLI`；`Claude` はユーザーの明示的な指示がある場合のみ `-IncludeClaude` で追加）**: L1のPASS確認後、RBAC/IDORバイパス・トランザクション境界・監査欠損・設定漏洩のクロス監査を実行する。
 - **L3: 実証引用・相互反証および失敗テスト再現（Proof-First & Test Rebuttal）**: 指摘された失敗シナリオをJUnit 5テストで再現し、根拠のない推測を却下する。
 - **L4: Fail-Closed判定および監査台帳保存**: 未解決のP0/P1欠陥が存在する場合は非ゼロ終了コードで遮断し、`P2`/advisory 指摘は `l4_advisory_findings.json` へ非遮断分離した上で、`audit/runs/` および `audit/finding_queue.json` に検証証跡を保存し、`docs/EVIDENCE_REPORT.md` に要約を記録する。

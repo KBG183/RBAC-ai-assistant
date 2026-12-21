@@ -38,6 +38,8 @@
                                                     "*Controller.java",
                                                     "*Advice.java",
                                                     "*Executor.java",
+                                                    "*Router.java",
+                                                    "*Validator.java",
                                                     "*ExceptionHandler.java",
                                                     "*Mapper.java",
                                                     "*Mapper.xml",

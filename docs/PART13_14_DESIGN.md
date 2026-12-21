@@ -78,11 +78,11 @@ CREATE INDEX idx_approval_executions_executed_at
 ## 5. Verification Plan
 - **Unit Tests**:
   - `LeaveRequestPayloadValidatorTest`: valid payload, unknown/identity keys, case-variant keys, duplicate JSON keys, trailing tokens, scale > 2 (including `1.000` lexical check), `days > 365`, control chars in `reason`.
-  - `ToolIntentRouterTest`: all 5 valid intents, unknown intent, malformed JSON, duplicate keys, extra identity keys, `topK` clamp (`1..20`), `payMonth` year bounds (`2000..2100`), `ChatClient` timeout/exception propagation, informational leave query routed away from `HITL_LEAVE_REQUEST`.
-  - `AssistantOrchestratorServiceTest`: prompt injection blocked before LLM, `principal.userId()` enforced on personal tools, `HITL_LEAVE_REQUEST` creates `PENDING` draft and returns minimized `ApprovalDraftView`, failure path records `[ERROR]` audit log.
+  - `ToolIntentRouterTest`: all 5 valid intents, unknown intent, malformed JSON, duplicate keys, extra identity keys, `topK` clamp (`1..20`), `payMonth` year bounds (`2000..2100`), `ChatClient` exception propagation.
+  - `AssistantOrchestratorServiceTest`: prompt injection blocked before LLM, blank query rejected and audited, `principal.userId()` enforced on personal tools, `HITL_LEAVE_REQUEST` creates `PENDING` draft and returns minimized `ApprovalDraftView`.
   - `BusinessApprovalActionExecutorTest`: `LEAVE_REQUEST` records execution & deducts leave, insufficient balance throws and rolls back, duplicate execution throws, unsupported `actionType` throws.
 - **WebMvc Tests**:
-  - `AssistantControllerSecurityTest`: anonymous `401` + audit log, authenticated routing, `400` on prompt injection, `504` on timeout, `502` on provider failure.
+  - `AssistantControllerSecurityTest`: anonymous `401` + audit log, authenticated `200` routing, `400` on prompt injection, `400` on malformed JSON + audit log, `504` on timeout, `502` on provider failure.
 - **Pipeline Gates**:
   - Inner loop: L0 (`./gradlew innerCheck`) + L1 (`Qwen + Nvidia z-ai/glm-5.3-flash`).
   - Part close: L2 (`Codex` 1-Shot) + L3/L4 (`OPEN = 0`).
