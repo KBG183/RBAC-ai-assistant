@@ -77,6 +77,9 @@ public class SecurityConfig {
         if ("/api/rag".equals(path) || path.startsWith("/api/rag/")) {
             return "AUTH_REQUIRED:RAG";
         }
+        if ("/api/assistant".equals(path) || path.startsWith("/api/assistant/")) {
+            return "AUTH_REQUIRED:ASSISTANT";
+        }
         return "AUTH_REQUIRED:OTHER";
     }
 

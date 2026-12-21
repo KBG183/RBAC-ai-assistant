@@ -2,12 +2,11 @@ package com.enterprise.assistant.approval;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 /**
- * Default business action executor that records approved HITL execution.
+ * Legacy logging-only action executor kept for non-Spring unit test usage.
+ * Intentionally not registered as a Spring bean so {@link BusinessApprovalActionExecutor} is unambiguous.
  */
-@Component
 public class LoggingApprovalActionExecutor implements ApprovalActionExecutor {
     private static final Logger log = LoggerFactory.getLogger(LoggingApprovalActionExecutor.class);
 

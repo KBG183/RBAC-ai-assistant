@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class ApprovalService {
     private final AuditLogRepository auditLogs;
     private final AiProperties aiProperties;
     private final TransactionOperations transactionOperations;
+    private final ApprovalFailureAuditService failureAuditService;
 
     public ApprovalService(
             ApprovalRepository approvalRepository,
@@ -34,11 +36,23 @@ public class ApprovalService {
             AuditLogRepository auditLogs,
             AiProperties aiProperties,
             TransactionOperations transactionOperations) {
+        this(approvalRepository, actionExecutor, auditLogs, aiProperties, transactionOperations, null);
+    }
+
+    @Autowired
+    public ApprovalService(
+            ApprovalRepository approvalRepository,
+            ApprovalActionExecutor actionExecutor,
+            AuditLogRepository auditLogs,
+            AiProperties aiProperties,
+            TransactionOperations transactionOperations,
+            ApprovalFailureAuditService failureAuditService) {
         this.approvalRepository = Objects.requireNonNull(approvalRepository, "approvalRepository is required");
         this.actionExecutor = Objects.requireNonNull(actionExecutor, "actionExecutor is required");
         this.auditLogs = Objects.requireNonNull(auditLogs, "auditLogs is required");
         this.aiProperties = Objects.requireNonNull(aiProperties, "aiProperties is required");
         this.transactionOperations = Objects.requireNonNull(transactionOperations, "transactionOperations is required");
+        this.failureAuditService = failureAuditService;
     }
 
     public ApprovalRequest createDraft(CreateApprovalDraftRequest request, AssistantUserPrincipal requester) {
@@ -47,14 +61,23 @@ public class ApprovalService {
                 || request.payload() == null || request.payload().isBlank()) {
             throw new IllegalArgumentException("Valid actionType and JSON payload are required.");
         }
-        validateJsonObject(request.payload());
+        String normalizedActionType = request.actionType().trim();
+        String normalizedPayload = request.payload().trim();
+        if (LeaveRequestPayloadValidator.ACTION_TYPE.equals(normalizedActionType)) {
+            LeaveRequestPayload validated = LeaveRequestPayloadValidator.parseAndValidate(normalizedPayload);
+            normalizedPayload = LeaveRequestPayloadValidator.toCanonicalJson(validated);
+        } else {
+            validateJsonObject(normalizedPayload);
+        }
 
+        final String finalActionType = normalizedActionType;
+        final String finalPayload = normalizedPayload;
         long startedNanos = System.nanoTime();
         ApprovalRequest created = transactionOperations.execute(status -> {
             ApprovalRequest draft = approvalRepository.createDraft(
                     requester.userId(),
-                    request.actionType().trim(),
-                    request.payload().trim());
+                    finalActionType,
+                    finalPayload);
             if (draft == null) {
                 throw new IllegalStateException("Failed to create approval draft.");
             }
@@ -94,35 +117,48 @@ public class ApprovalService {
             ApprovalStatus targetStatus,
             ApprovalDecisionRequest decision,
             AssistantUserPrincipal reviewer) {
-        validatePrincipal(reviewer);
-        if (reviewer.roleLevel() < MIN_APPROVER_ROLE_LEVEL) {
-            throw new AccessDeniedException("Insufficient role level to review approval requests.");
-        }
-        String comment = decision == null || decision.comment() == null || decision.comment().isBlank()
-                ? null
-                : decision.comment().trim();
         long startedNanos = System.nanoTime();
-
-        ApprovalRequest updated = transactionOperations.execute(status -> {
-            ApprovalRequest current = approvalRepository.findByIdForUpdate(requestId)
-                    .orElseThrow(() -> new ApprovalNotFoundException(requestId));
-            if (Objects.equals(current.requesterId(), reviewer.userId())) {
-                throw new AccessDeniedException("Requester cannot review their own approval request.");
+        ApprovalRequest updated;
+        try {
+            validatePrincipal(reviewer);
+            if (reviewer.roleLevel() < MIN_APPROVER_ROLE_LEVEL) {
+                throw new AccessDeniedException("Insufficient role level to review approval requests.");
             }
-            validateDepartmentScope(reviewer, current.requesterId());
-            if (current.status() != ApprovalStatus.PENDING) {
-                throw new IllegalStateException("Approval request is already " + current.status() + ".");
+            String comment = decision == null || decision.comment() == null || decision.comment().isBlank()
+                    ? null
+                    : decision.comment().trim();
+            updated = transactionOperations.execute(status -> {
+                ApprovalRequest current = approvalRepository.findByIdForUpdate(requestId)
+                        .orElseThrow(() -> new ApprovalNotFoundException(requestId));
+                if (Objects.equals(current.requesterId(), reviewer.userId())) {
+                    throw new AccessDeniedException("Requester cannot review their own approval request.");
+                }
+                validateDepartmentScope(reviewer, current.requesterId());
+                if (current.status() != ApprovalStatus.PENDING) {
+                    throw new IllegalStateException("Approval request is already " + current.status() + ".");
+                }
+                ApprovalRequest transitioned = approvalRepository.transitionIfPending(
+                                requestId, targetStatus, reviewer.userId(), comment)
+                        .orElseThrow(() -> new IllegalStateException("Concurrent state transition detected."));
+                if (targetStatus == ApprovalStatus.APPROVED) {
+                    actionExecutor.execute(transitioned);
+                }
+                recordAudit(reviewer, "HITL_" + targetStatus.name() + ":" + transitioned.actionType(),
+                        "id=" + transitioned.id() + ",status=" + transitioned.status(), startedNanos);
+                return transitioned;
+            });
+        } catch (RuntimeException ex) {
+            if (failureAuditService != null) {
+                long latencyMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
+                try {
+                    failureAuditService.recordFailure(
+                            reviewer, requestId, targetStatus, ex.getClass().getSimpleName(), latencyMs);
+                } catch (RuntimeException auditEx) {
+                    ex.addSuppressed(auditEx);
+                }
             }
-            ApprovalRequest transitioned = approvalRepository.transitionIfPending(
-                            requestId, targetStatus, reviewer.userId(), comment)
-                    .orElseThrow(() -> new IllegalStateException("Concurrent state transition detected."));
-            if (targetStatus == ApprovalStatus.APPROVED) {
-                actionExecutor.execute(transitioned);
-            }
-            recordAudit(reviewer, "HITL_" + targetStatus.name() + ":" + transitioned.actionType(),
-                    "id=" + transitioned.id() + ",status=" + transitioned.status(), startedNanos);
-            return transitioned;
-        });
+            throw ex;
+        }
 
         if (updated == null) {
             throw new IllegalStateException("Failed to transition approval request inside transaction.");

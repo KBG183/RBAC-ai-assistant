@@ -10,8 +10,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Part 10 / Phase 6-5 v1.0 基準線確定時点）**:
-  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）
-  - **次期計画（v1.1\~v1.2）**: Phase 7-2\~8（Part 13\~20: Tool Calling・HITL 後続実行器・文書投入 API・Web UI / SSE）
+  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）
+  - **次期計画（v1.1\~v1.2）**: Phase 7-3\~8（Part 15\~20: 文書投入 API・Web UI / SSE・拡張評価）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -75,6 +75,7 @@
 | **Part 8 追補 / エンジン・ハーネス事後検証 & L2 基準事前監査** | `qwen4-unbound-128k:latest (IQ4_XS)` / `gpt-6.3-astra` / Pester / Gradle | `53.57s` + `45.8s` (Qwen) / `41.4s` + `15.4s` (Codex) / `10s` (Gradle) | Qwen `14077/2225` (`69.2 tok/s`) & `2124/3120` (`70.2 tok/s`)、PS 5.1 Pester `112/112`、`runRagEval` `30/30` (`2.80ms`) | **`PASS`**（`STATE=SYNCED STALE=0 FILES=37`、`OPEN = 0 / TOTAL = 92`、`-CheckDocs` & `.\gradlew.bat check` 全 PASS） |
 | **Part 9 / Phase 6-4 文書整備・評価・CI (`6fb4162`)** | `qwen4-unbound-128k:latest (IQ4_XS)` / `run_pipeline_core.ps1 -LocalOnly` / Gradle / CI | `52.54s` (Qwen) / `10s` (Gradle) / `1m4s` (CI `49718303351`) | Qwen 入力 `4036` / 出力 `2529` (`68.7 tok/s`)、`runRagEval` `30/30` (`2.97ms` → `3.03ms`) | **`PASS`**（`WAIVED` 10 件妥当性確認、`OPEN = 0`、`FILES=101 FINDINGS=0`、CI 緑） |
 | **Part 10 / Phase 6-5 事前 L0・実機統合/E2E・詳細証跡初稿生成・パイプライン** | Gradle (`check` + `integrationTest` + `liveE2eTest`) / `qwen4-unbound-128k:latest (IQ4_XS)` / `run_pipeline_core.ps1 -IncludeClaude` | `10s` (L0) / `45s` (実機 DB+E2E) / `50.48s` (Qwen 初稿) / `34s` (Pipeline) | Qwen 入力 `2222` / 出力 `3494` (`71.1 tok/s`)、`runRagEval` `30/30` (`2.83ms` → `4.00ms`) | **`PASS`**（`ApprovalConcurrencyIntegrationTest` `200`/`409`、`LivePgvectorOllamaE2ETest` 5 ケース PASS、`20261216_044012_13684_f1f890e9` L1 Clean PASS、`QUEUE=92 RUNS=404 EVIDENCE=70`） |
+| **Part 13\~14 / Phase 7-2 事前 L2・事後 L0/L1/L2** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle | 事前 `108.1s`/`108.1s`/`45.8s`、L1 `34.72s`/`141.7s`+`65.5s`、L2 `23.1s` → 再監査 `17.0s` | Qwen 事前 `2688/2171` (`73.12 tok/s`)・L1 `18184/1895` (`72.53 tok/s`) | **`PASS`**（L2 初回 `FAIL` 指摘 P1=1/P2=3 是正後に再監査 **`PASS`**、P0/P1/P2=0、Info=2） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
@@ -86,5 +87,8 @@
   - `runRagEval` 自体は `mode="in-memory-rbac"` の 30 問ベンチマーク（実 DB / 実埋め込み / 実 LLM は Part 10 `liveE2eTest` で検証済み）。
   - Part 11~12 追加の `PostgresRepositoryIntegrationTest#personalWorkIsolatesUsersAndDeductsLeaveAtomically` は `CI=true` 条件付きのため、ローカルではコンパイルのみ確認済み（実 PostgreSQL 実行は CI 対象）。
 
-## 6. 次フェーズ以降の追加証跡計画（v1.1 \~ v1.2 / Part 13 \~ Part 20）
-- **Part 13\~20（v1.1 Tool Calling・HITL 後続 Executor・文書投入 API、v1.2 デモ Web UI・拡張評価セット）**: Part 11\~12（`payroll_records` / `leave_balances` IDOR 防御・全経路監査・`@EnableMethodSecurity` 有効化）は実装・証跡化完了。Phase 7-2\~8 の機能拡張に伴い後続証跡を順次追加する。
+  - `.\gradlew.bat integrationTest -PwithDbTests --rerun-tasks`（Part 13\~14 実機 `pgvector/pgvector:pg16` + Flyway `V3__approval_execution_log.sql`）→ `BUILD SUCCESSFUL in 30s`（`ApprovalConcurrencyIntegrationTest` 3 件: 同時承認 `200`/`409`、承認/却下競合、年次休暇超過申請のロールバック・`approval_executions` 0 件・`REQUIRES_NEW` 失敗監査 `HITL_APPROVED_FAILED` 永続化を実 DB で確認）
+  - Nvidia 検証モデルは `nvidia/nemotron-3-ultra-550b-a55b` が HTTP 400 `DEGRADED` のため `z-ai/glm-5.3-flash` へ一時切替して実施。
+
+## 6. 次フェーズ以降の追加証跡計画（v1.1 \~ v1.2 / Part 15 \~ Part 20）
+- **Part 15\~20（v1.1 文書投入 API、v1.2 デモ Web UI・拡張評価セット）**: Part 11\~14（個人業務 IDOR 防御、Tool Calling 意図ルーティング、HITL 後続 Executor・重複実行防御）は実装完了。Phase 7-3\~8 の機能拡張に伴い後続証跡を順次追加する。
