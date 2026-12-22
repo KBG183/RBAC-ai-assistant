@@ -1,20 +1,20 @@
 {
-    "generated_utc":  "2026-12-21T05:54:06.3559339Z",
+    "generated_utc":  "2026-12-22T01:55:22.3351665Z",
     "snapshot_cutoff_utc":  "",
     "finding_queue":  {
-                          "total":  113,
+                          "total":  114,
                           "open":  0,
-                          "resolved":  97,
+                          "resolved":  98,
                           "waived":  16,
                           "quarantined":  0
                       },
     "audit_runs":  {
-                       "total":  541,
-                       "pass":  278,
-                       "warn":  108,
-                       "fail":  125,
-                       "other":  30,
-                       "raw_findings":  785,
+                       "total":  558,
+                       "pass":  284,
+                       "warn":  114,
+                       "fail":  129,
+                       "other":  31,
+                       "raw_findings":  806,
                        "breakdown":  [
                                          {
                                              "date":  "2026-12-10",
@@ -195,8 +195,38 @@
                                              "fail":  2,
                                              "other":  1,
                                              "raw_findings":  0
+                                         },
+                                         {
+                                             "date":  "2026-12-22",
+                                             "model":  "gpt-6.3-astra",
+                                             "runs":  2,
+                                             "pass":  0,
+                                             "warn":  0,
+                                             "fail":  2,
+                                             "other":  0,
+                                             "raw_findings":  5
+                                         },
+                                         {
+                                             "date":  "2026-12-22",
+                                             "model":  "qwen4-unbound-128k:latest",
+                                             "runs":  9,
+                                             "pass":  3,
+                                             "warn":  5,
+                                             "fail":  0,
+                                             "other":  1,
+                                             "raw_findings":  13
+                                         },
+                                         {
+                                             "date":  "2026-12-22",
+                                             "model":  "z-ai/glm-5.3-flash",
+                                             "runs":  6,
+                                             "pass":  3,
+                                             "warn":  1,
+                                             "fail":  2,
+                                             "other":  0,
+                                             "raw_findings":  3
                                          }
                                      ]
                    },
-    "audit_evidence_count":  87
+    "audit_evidence_count":  89
 }

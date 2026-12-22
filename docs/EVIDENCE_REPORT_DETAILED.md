@@ -9,7 +9,7 @@
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 12）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 541 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 113 件）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 114 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 87 件）
 - §6: 未検証スコープおよび残存制約
 
@@ -469,9 +469,24 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-21）
+### Part 15（2026-12-22）: Phase 7-3 — 管理者向け文書投入 API・実機 Tomcat/DB ロールバック検証
 
-全 AI 監査実行ディレクトリ総数: **541**
+#### 事象 15-1: 文書アップロード API・グローバル例外監査・実機ロールバック統合テスト
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-22 / Phase 7-3 / `qwen4-unbound-128k:latest`・`z-ai/glm-5.3-flash`・`gpt-6.3-astra`・Apache Tomcat 11 / PostgreSQL `pgvector` |
+| **エラー/所見** | 事前並列設計監査（`Qwen + Nvidia + Codex`）で成功監査と DB 保存の原子性・URL 水準 `ADMIN` 先行検査・`DispatcherServlet` 前段例外の監査欠落を検出。実装後の L1 で `principal` 各項目検証漏れ（P0 `F-20261222012930-2B6F55`）、L2 で `DocumentUploadService` の `@Autowired` 指定漏れ、実機 Tomcat 統合テストで `MaxUploadSizeExceededException` が `DefaultHandlerExceptionResolver` へ流れ `413` 監査ログが欠落する経路を検出。 |
+| **根本原因** | 初期設計で成功監査が `REQUIRES_NEW` 分離されていたこと、複数コンストラクタ時の注入指定漏れ、およびコントローラローカル `@ExceptionHandler` ではコントローラ選択前のマルチパート例外を捕捉できない Spring MVC の処理順序。 |
+| **是正措置** | `DocumentChunker`（`\f` ページ・サロゲート境界・上限 100）・`DocumentUploadFailureCode`（固定 enum）・`DocumentUploadAuditService`（失敗専用 `REQUIRES_NEW`）・`DocumentIngestionService`（外部埋込先実行・次元/有限性/零ベクトル検証・同一トランザクション成功監査）・`DocumentUploadService`（`@Autowired`・`Semaphore` 制限・厳格 UTF-8/BOM/パス検証）・`DocumentAdminController`・`DocumentUploadExceptionAdvice`（`@RestControllerAdvice` + `ObjectProvider` + Fail-Closed）・`SecurityConfig`（URL 水準 `hasRole("ADMIN")`・`AccessDeniedHandler`）を実装。 |
+| **再発防止・改善策** | 埋込失敗判定をスタックトレース文字列一致から明示的 `EmbeddingCallException` ラップへ置換し、`audit/finding_queue.json` 全 114 件を `RESOLVED 98 / WAIVED 16 / OPEN 0`、隔離キュー 0 件へ収束。 |
+| **検証証明** | `./gradlew check`（`:test`, `:verifyConfigConsistency`, `:verifySanitization`, `:verifyZeroKorean`, `runRagEval` `30/30` `2.63ms`）`BUILD SUCCESSFUL in 29s`、`DocumentUploadIntegrationTest` 3/3 PASS（`12s`: 実機 Tomcat `413 CONTENT_TOO_LARGE` + `audit_logs`、成功監査失敗ロールバック、2 番目チャンク失敗ロールバック）、`liveE2eTest`（`RUN_LIVE_E2E=true`, 一時隔離 DB + 遠隔 `qwen4-unbound-128k:latest` + ローカル `bge-m3:latest`）`BUILD SUCCESSFUL in 41s`。 |
+
+---
+
+## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-22）
+
+全 AI 監査実行ディレクトリ総数: **558**
 
 | 日付 | モデル | ラン数 | PASS | WARN | FAIL | OTHER | 生 Finding 数 |
 |---|---|---|---|---|---|---|---|
@@ -493,15 +508,18 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 2026-12-21 | gpt-6.3-astra | 4 | 1 | 0 | 1 | 2 | 0 |
 | 2026-12-21 | qwen4-unbound-128k:latest | 2 | 1 | 0 | 0 | 1 | 0 |
 | 2026-12-21 | z-ai/glm-5.3-flash | 5 | 2 | 0 | 2 | 1 | 0 |
-| **合計** | — | **541** | **278** | **108** | **125** | **30** | **785** |
+| 2026-12-22 | gpt-6.3-astra | 2 | 0 | 0 | 2 | 0 | 5 |
+| 2026-12-22 | qwen4-unbound-128k:latest | 9 | 3 | 5 | 0 | 1 | 13 |
+| 2026-12-22 | z-ai/glm-5.3-flash | 6 | 3 | 1 | 2 | 0 | 3 |
+| **合計** | — | **558** | **284** | **114** | **129** | **31** | **806** |
 
 > ※ 過去の別名 `qwen4-35b-96k:latest` 計 14 件（12-10: 1 件、12-14: 6 件、12-15: 7 件）は集計時に現行 SSOT の `qwen4-unbound-128k:latest` へ正規化統合している。
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 113 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 114 件）
 
-全項目総数: **113 件**（RESOLVED 97 件 / WAIVED 16 件 / OPEN 0 件）
+全項目総数: **114 件**（RESOLVED 98 件 / WAIVED 16 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -618,12 +636,13 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 111 | `F-20261217064252-97BAB6` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkService.java:208` | fail-open-null-principal-role | 同上誤検知（`A-2` 改修前の再登録分）。 |
 | 112 | `F-20261217070445-909B48` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/audit/BindingFailureAuditAdvice.java:62` | fail-open-exception-handler | サービス層で `IllegalArgumentException` を監査済みのため重複記録防止として免除。 |
 | 113 | `F-20261217070445-A1B2E9` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:59` | fail-open-exception-handler | `PersonalWorkService` で `PersonalRecordNotFoundException` 監査済みのため重複防止として免除。 |
+| 114 | `F-20261222012930-2B6F55` | RESOLVED | P0 | `src/main/java/com/enterprise/assistant/rag/DocumentAdminController.java:45` | AUDIT | `DocumentAdminController.upload`・`DocumentIngestionService.validateActor` へ `principal` 各項目 fail-closed 検証を追加し、未監査3引数経路を削除・埋込例外を明示ラップして是正。 |
 
 ---
 
-## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 87 件）
+## 5. パイプラインゲート実行アーカイブ（audit/evidence/*: 89 件）
 
-全パイプラインゲート実行総数: **87 件**（#1\~#70 履歴 + Part 10\~12 2026-12-16\~17 実行分 17 件）
+全パイプラインゲート実行総数: **89 件**（#1\~#70 履歴 + Part 10\~12 2026-12-16\~17 実行分 17 件 + Part 15 2026-12-22 実行分 2 件）
 
 | # | runId | 判定 | ステージ | 要約 |
 |---|---|---|---|---|
@@ -698,6 +717,8 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 69 | `20261216_042330_15184_20908513` | **PASS** | L1_LOCAL_ONLY | Part 9 LocalOnly gate (`FILES=101 FINDINGS=0`, `OPEN=0 TOTAL=92`, `DOC_LINT_STATUS=PASS`). |
 | 70 | `20261216_044012_13684_f1f890e9` | **PASS** | L1_LOCAL_ONLY | Part 10 `-IncludeClaude` gate (`High-Risk: False`, L1 Qwen Clean `PASS`, `OPEN=0`). |
 | 71\~87 | `20261216_045517_6884_58e932b8` \~ `20261217_065951_25464_8d49bc1e` | PASS / FAIL | L1~L4 | Part 11\~12 事前/事後監査・パイプライン改善検証（最終 `OPEN=0` 収束）。 |
+| 88 | `20261222_012137_20144_d4b147c9` | FAIL | L1_LOCAL_ONLY | Part 15 L1 検証（P0 `F-20261222012930-2B6F55` 検出 → 是正済み）。 |
+| 89 | `20261222_013145_2176_eb302798` | FAIL | L4_QUEUE_LOCKED | Part 15 L2 検証（L0/L1 PASS、L2 指摘 `@Autowired` 等是正・隔離 1 件整理済み）。 |
 
 **集計:**
 - PASS: 9 件（#7, #10, #11, #24, #40, #49, #52, #69, #70）

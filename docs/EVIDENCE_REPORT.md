@@ -1,6 +1,6 @@
 # プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 113 件台帳・`audit/evidence/*` 87 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 114 件台帳・`audit/evidence/*` 89 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
@@ -10,8 +10,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Part 10 / Phase 6-5 v1.0 基準線確定時点）**:
-  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）
-  - **次期計画（v1.1\~v1.2）**: Phase 7-3\~8（Part 15\~20: 文書投入 API・Web UI / SSE・拡張評価）
+  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）、Phase 7-3（Part 15: 管理者向け文書投入 API `DocumentAdminController`・`DocumentUploadService`・`DocumentChunker`・`DocumentUploadAuditService`・`DocumentUploadExceptionAdvice`、実機 Tomcat `413` 監査・DB ロールバック統合テスト、`liveE2eTest` `PASS`）
+  - **次期計画（v1.2）**: Phase 8（Part 16\~20: デモ Web UI / SSE ストリーミング・拡張評価セット・最終リリース締め）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -43,6 +43,7 @@
 | **Part 8 追補 / ハーネス・メトリクス集計・L2 重大度基準整備** | `run_pipeline_core.ps1` の並列ジョブが `Codex` の `stderr` 出力で異常終了する事象、およびインフラ監査で再現経路のない防御的ハードニングが `P1` 遮断され反復ループ化する課題が発生。 | `$runProviderBlock` 内の `$ErrorActionPreference = 'Stop'` と `2>&1` の競合、および `prompts/pack_infra-qa.md` における `P1`/`P2` 判定基準の未明文化。 | `$runProviderBlock` に `try/catch` と `'Continue'` を適用し、`tools/generate_audit_metrics.ps1`・`.githooks/` を整備。さらに `run_pipeline_core.ps1` 領収書ハッシュ・`pipeline_helpers.ps1`・`manage_finding_queue.ps1`・`git_push_and_watch.ps1` を是正し不要スクリプト 2 件を整理（`universal-audit-core` `91e37a7`）。`pack_infra-qa.md` §4\~5 に `P0/P1` 再現要件、`AGENTS.md` §1 に L1 インナーループ規定を明記。 | PS 5.1 Pester `112/112 PASS`、`check_engine_sync.ps1` `37/37 SYNCED`、`generate_audit_metrics.ps1 -CheckDocs` (`QUEUE=92 RUNS=402 EVIDENCE=68`) & `.\gradlew.bat check` PASS |
 | **Part 9 / Phase 6-4 (`6fb4162`)** | `README.md` に構成図・API 入出力例・最新評価サマリーが不足し、`WAIVED` 10 件の最終妥当性確認が未実施だった。 | 実装先行による文書追随遅れおよび段階監査時の `WAIVED` 10 件の再点検未了。 | `WAIVED` 10 件を全件点検し設計・正規表現豁免の妥当性を確認（`OPEN = 0` 維持）。`README.md` に Mermaid 構成図・API JSON 例・30 問評価サマリーを追記し、単一ファイル Qwen 監査指摘（`ADV-001`・`ADV-002`: `GET /api/approvals/{id}` 部門スコープおよび `FOR UPDATE` + `PENDING` 排他制御明記）を反映。 | `./gradlew runRagEval` `30/30` (`2.97ms`)、`run_pipeline_core.ps1 -LocalOnly` PASS、`./gradlew check` (`3.03ms`)・CI `49718303351` (`1m4s`) PASS |
 | **Part 10 / Phase 6-5 (v1.0 基準線締め)** | 最新リビジョンでの実機 `pgvector` + Ollama（`AI_BASE_URL` 遠隔チャット + `AI_EMBEDDING_BASE_URL` ローカル埋め込み）起動時に `AiClientConfig.java:69` で `IllegalArgumentException` が発生。 | クロスオリジン埋め込み設定時に `AI_EMBEDDING_API_KEY` を明示しない設定を Fail-Closed で遮断する設計仕様。 | `AI_EMBEDDING_API_KEY` を明示設定して `./gradlew.bat integrationTest liveE2eTest --rerun-tasks`（`RUN_CONCURRENCY_TESTS=true`, `RUN_LIVE_E2E=true`）を実行し、v1.0 4 種証跡書を 1-Shot 同期。 | `BUILD SUCCESSFUL in 45s`（`ApprovalConcurrencyIntegrationTest` `200`/`409`、`LivePgvectorOllamaE2ETest` 5 ケース PASS、`part6_live_e2e_20261216_043533_0e27e1d5.md`） |
+| **Part 15 / Phase 7-3 (文書投入 API & 実機検証)** | L1 にて `principal` 各項目 fail-closed 検証漏れ（P0 `F-20261222012930-2B6F55`）、L2 にて `DocumentUploadService` の `@Autowired` 欠落、実機 Tomcat 統合テストにて `MaxUploadSizeExceededException` が `DefaultHandlerExceptionResolver` へ流れ `413` 監査ログが欠落する経路を検出。 | `DocumentAdminController` ローカル `@ExceptionHandler` ではコントローラ選択前の `DispatcherServlet` 例外を捕捉できない構造、および複数コンストラクタ時の注入指定漏れ。 | `principal` 全項目検証・未監査 3 引数経路削除・`@Autowired` 指定・`DocumentUploadExceptionAdvice`（`@RestControllerAdvice` + `ObjectProvider` + Fail-Closed）・`HttpStatus.CONTENT_TOO_LARGE` 統一を実装。 | `DocumentUploadIntegrationTest` 3/3 PASS（実機 Tomcat `413` + 監査・DB ロールバック）、`liveE2eTest` PASS（`41s`）、`./gradlew check` `BUILD SUCCESSFUL`（`runRagEval` `30/30`） |
 
 ## 4. AI クロス監査・テスト実測メトリクス
 | 回次 / 対象 | モデル / ツール | 所要時間 / コスト | 入出力トークン / 速度 | 判定 / 主な結果 |
@@ -76,6 +77,7 @@
 | **Part 9 / Phase 6-4 文書整備・評価・CI (`6fb4162`)** | `qwen4-unbound-128k:latest (IQ4_XS)` / `run_pipeline_core.ps1 -LocalOnly` / Gradle / CI | `52.54s` (Qwen) / `10s` (Gradle) / `1m4s` (CI `49718303351`) | Qwen 入力 `4036` / 出力 `2529` (`68.7 tok/s`)、`runRagEval` `30/30` (`2.97ms` → `3.03ms`) | **`PASS`**（`WAIVED` 10 件妥当性確認、`OPEN = 0`、`FILES=101 FINDINGS=0`、CI 緑） |
 | **Part 10 / Phase 6-5 事前 L0・実機統合/E2E・詳細証跡初稿生成・パイプライン** | Gradle (`check` + `integrationTest` + `liveE2eTest`) / `qwen4-unbound-128k:latest (IQ4_XS)` / `run_pipeline_core.ps1 -IncludeClaude` | `10s` (L0) / `45s` (実機 DB+E2E) / `50.48s` (Qwen 初稿) / `34s` (Pipeline) | Qwen 入力 `2222` / 出力 `3494` (`71.1 tok/s`)、`runRagEval` `30/30` (`2.83ms` → `4.00ms`) | **`PASS`**（`ApprovalConcurrencyIntegrationTest` `200`/`409`、`LivePgvectorOllamaE2ETest` 5 ケース PASS、`20261216_044012_13684_f1f890e9` L1 Clean PASS、`QUEUE=92 RUNS=404 EVIDENCE=70`） |
 | **Part 13\~14 / Phase 7-2 事前 L2・事後 L0/L1/L2** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle | 事前 `108.1s`/`108.1s`/`45.8s`、L1 `34.72s`/`141.7s`+`65.5s`、L2 `23.1s` → 再監査 `17.0s` | Qwen 事前 `2688/2171` (`73.12 tok/s`)・L1 `18184/1895` (`72.53 tok/s`) | **`PASS`**（L2 初回 `FAIL` 指摘 P1=1/P2=3 是正後に再監査 **`PASS`**、P0/P1/P2=0、Info=2） |
+| **Part 15 / Phase 7-3 事前並列・L1/L2・実機統合/E2E** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle / Tomcat + `pgvector` | 事前 `57.46s`/`99.3s`/`74.1s`、L1 `7m55s`、L2 `11m17s`、IT `12s`、E2E `41s` | Qwen 事前 `2146/2812` (`72.90 tok/s`)、`runRagEval` `30/30` (`2.63ms`) | **`PASS`**（`F-20261222012930-2B6F55` `RESOLVED`、`DocumentUploadIntegrationTest` 3/3 PASS、`liveE2eTest` PASS、`OPEN = 0`） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:
@@ -90,5 +92,5 @@
   - `.\gradlew.bat integrationTest -PwithDbTests --rerun-tasks`（Part 13\~14 実機 `pgvector/pgvector:pg16` + Flyway `V3__approval_execution_log.sql`）→ `BUILD SUCCESSFUL in 30s`（`ApprovalConcurrencyIntegrationTest` 3 件: 同時承認 `200`/`409`、承認/却下競合、年次休暇超過申請のロールバック・`approval_executions` 0 件・`REQUIRES_NEW` 失敗監査 `HITL_APPROVED_FAILED` 永続化を実 DB で確認）
   - Nvidia 検証モデルは `nvidia/nemotron-3-ultra-550b-a55b` が HTTP 400 `DEGRADED` のため `z-ai/glm-5.3-flash` へ一時切替して実施。
 
-## 6. 次フェーズ以降の追加証跡計画（v1.1 \~ v1.2 / Part 15 \~ Part 20）
-- **Part 15\~20（v1.1 文書投入 API、v1.2 デモ Web UI・拡張評価セット）**: Part 11\~14（個人業務 IDOR 防御、Tool Calling 意図ルーティング、HITL 後続 Executor・重複実行防御）は実装完了。Phase 7-3\~8 の機能拡張に伴い後続証跡を順次追加する。
+## 6. 次フェーズ以降の追加証跡計画（v1.2 / Part 16 \~ Part 20）
+- **Part 16\~20（v1.2 デモ Web UI・SSE ストリーミング・拡張評価セット・最終締め）**: Part 11\~15（個人業務 IDOR 防御、Tool Calling 意図ルーティング、HITL 後続 Executor・重複実行防御、管理者向け文書投入 API・実機 Tomcat/DB ロールバック統合）は実装・検証完了。Phase 8 の機能拡張に伴い後続証跡を順次追加する。

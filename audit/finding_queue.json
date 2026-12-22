@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-17T07:04:57.9053346Z",
+    "updated_utc":  "2026-12-22T01:43:00.5766143Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -1592,6 +1592,20 @@
                       "waive_reason":  "PersonalWorkService already audits PersonalRecordNotFoundException in its finally block; controller handler omits duplicate logging to preserve one-event-per-request invariant.",
                       "waived_utc":  "2026-12-17T07:04:57.8306796Z",
                       "source_sha256":  "764DE93C8C45E55B1411A8D54AC9095E328F665556FF0229FD78F0C64310EE4B"
+                  },
+                  {
+                      "id":  "F-20261222012930-2B6F55",
+                      "status":  "RESOLVED",
+                      "severity":  "P0",
+                      "file":  "src/main/java/com/enterprise/assistant/rag/DocumentAdminController.java",
+                      "line":  45,
+                      "rule":  "AUDIT",
+                      "evidence":  "if (principal == null) {",
+                      "source_run_id":  "20261222_012137_20144_d4b147c9",
+                      "created_utc":  "2026-12-22T01:29:30.7598438Z",
+                      "resolution_evidence":  "Added fail-closed principal field validation (userId, username, deptCode, roleLevel\u003e=0) in DocumentAdminController.upload and DocumentIngestionService.validateActor (invoked before embeddings in DocumentUploadService.upload), removed legacy unaudited 3-arg constructor/ingest, and wrapped embedding exceptions deterministically.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-22T01:31:10.3870107Z"
                   }
               ]
 }
