@@ -42,6 +42,14 @@ class DocumentChunkerTest {
             assertFalse(chunk.content().isBlank());
             assertTrue(chunk.content().length() <= 20);
         }
+
+        // Verify deterministic character overlap (suffix == prefix) on contiguous text.
+        DocumentChunker contiguousChunker = new DocumentChunker(10, 4, 10);
+        List<DocumentIngestionService.Chunk> contiguous = contiguousChunker.chunk("0123456789ABCDEFGH");
+        assertTrue(contiguous.size() >= 2);
+        String first = contiguous.get(0).content();
+        String second = contiguous.get(1).content();
+        assertEquals(first.substring(first.length() - 4), second.substring(0, 4));
     }
 
     @Test

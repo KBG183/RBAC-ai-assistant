@@ -18,6 +18,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -150,11 +151,55 @@ class DocumentUploadServiceTest {
                     () -> service.upload(valid, "P2", "HR", 10, admin));
             assertEquals(HttpStatus.TOO_MANY_REQUESTS, secondEx.status());
             assertEquals(DocumentUploadFailureCode.TOO_MANY_CONCURRENT_UPLOADS, secondEx.code());
+            assertTrue(secondEx.isAudited());
+            verify(auditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.TOO_MANY_CONCURRENT_UPLOADS), anyLong());
 
             release.countDown();
             assertEquals(1L, first.get(5, TimeUnit.SECONDS).documentId());
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void rejectsOversizedFileBlankContentAndChunkLimitOverflowWithAudit() {
+        byte[] oversized = "a".repeat((int) DocumentUploadService.MAX_FILE_BYTES + 1).getBytes(StandardCharsets.UTF_8);
+        var tooLarge = new MockMultipartFile("file", "big.txt", "text/plain", oversized);
+        var exLarge = assertThrows(DocumentUploadException.class,
+                () -> service.upload(tooLarge, "Big", "HR", 10, admin));
+        assertEquals(HttpStatus.CONTENT_TOO_LARGE, exLarge.status());
+        assertEquals(DocumentUploadFailureCode.FILE_TOO_LARGE, exLarge.code());
+        verify(auditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.FILE_TOO_LARGE), anyLong());
+
+        var blank = new MockMultipartFile("file", "blank.txt", "text/plain", "   \n\t  ".getBytes(StandardCharsets.UTF_8));
+        var exBlank = assertThrows(DocumentUploadException.class,
+                () -> service.upload(blank, "Blank", "HR", 10, admin));
+        assertEquals(HttpStatus.BAD_REQUEST, exBlank.status());
+        assertEquals(DocumentUploadFailureCode.EMPTY_CONTENT, exBlank.code());
+        verify(auditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.EMPTY_CONTENT), anyLong());
+
+        String overChunks = "a".repeat(DocumentChunker.DEFAULT_MAX_CHUNK_CHARS * DocumentChunker.DEFAULT_MAX_CHUNKS + 100);
+        var chunkHeavy = new MockMultipartFile("file", "chunks.txt", "text/plain", overChunks.getBytes(StandardCharsets.UTF_8));
+        var exChunks = assertThrows(DocumentUploadException.class,
+                () -> service.upload(chunkHeavy, "Chunks", "HR", 10, admin));
+        assertEquals(HttpStatus.BAD_REQUEST, exChunks.status());
+        assertEquals(DocumentUploadFailureCode.CHUNK_LIMIT_EXCEEDED, exChunks.code());
+        verify(auditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.CHUNK_LIMIT_EXCEEDED), anyLong());
+
+        verifyNoInteractions(ingestionService);
+    }
+
+    @Test
+    void mapsUnexpectedIllegalArgumentFromIngestionToPersistenceFailed() {
+        var valid = new MockMultipartFile("file", "ok.txt", "text/plain", "hello world".getBytes(StandardCharsets.UTF_8));
+        when(ingestionService.ingestAndAudit(any(), any(), any(), eq(10), any(), eq(admin), anyLong()))
+                .thenThrow(new IllegalArgumentException("internal invariant violation"));
+
+        var ex = assertThrows(DocumentUploadException.class,
+                () -> service.upload(valid, "Policy", "HR", 10, admin));
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.status());
+        assertEquals(DocumentUploadFailureCode.PERSISTENCE_FAILED, ex.code());
+        assertEquals("Document persistence failed.", ex.getMessage());
+        verify(auditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.PERSISTENCE_FAILED), anyLong());
     }
 }

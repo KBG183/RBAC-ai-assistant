@@ -193,20 +193,27 @@ class DocumentUploadIntegrationTest {
         AssistantUserPrincipal actor = new AssistantUserPrincipal(
                 createdUserId, username, "unused", "IT", 50, "ADMIN");
 
+        String firstChunkContent = "First chunk " + suffix;
+        String secondChunkContent = "Second chunk " + suffix;
         assertThrows(IllegalStateException.class, () -> service.ingestAndAudit(
                 createdDocTitle,
                 "upload/chunk_fail_" + suffix + ".txt",
                 "IT",
                 10,
                 List.of(
-                        new DocumentIngestionService.Chunk(1, "First chunk"),
-                        new DocumentIngestionService.Chunk(2, "Second chunk")),
+                        new DocumentIngestionService.Chunk(1, firstChunkContent),
+                        new DocumentIngestionService.Chunk(2, secondChunkContent)),
                 actor,
                 System.nanoTime()));
 
         Integer docCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM documents WHERE title = ?", Integer.class, createdDocTitle);
         assertEquals(0, docCount);
+
+        Integer chunkCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM document_chunks WHERE content IN (?, ?)",
+                Integer.class, firstChunkContent, secondChunkContent);
+        assertEquals(0, chunkCount);
 
         Integer auditCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM audit_logs WHERE user_id = ?", Integer.class, createdUserId);

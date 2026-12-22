@@ -142,5 +142,31 @@ class DocumentAdminControllerTest {
                         .with(httpBasic("admin", "password")))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.code").value("EMBEDDING_FAILED"));
+        verify(uploadAuditService).recordFailure(eq(admin), eq(DocumentUploadFailureCode.EMBEDDING_FAILED), anyLong());
+    }
+
+    @Test
+    void uploadExceptionWithAuditedTrueSuppressesDuplicateAudit() throws Exception {
+        var admin = new AssistantUserPrincipal(1L, "admin", encoder.encode("password"), "IT", 50, "ADMIN");
+        when(accounts.findByUsername("admin")).thenReturn(Optional.of(admin));
+        var file = new MockMultipartFile("file", "policy.txt", "text/plain", "text".getBytes(StandardCharsets.UTF_8));
+        when(uploadService.upload(any(), eq("Policy"), eq("ALL"), eq(10), eq(admin)))
+                .thenThrow(new DocumentUploadException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        DocumentUploadFailureCode.TOO_MANY_CONCURRENT_UPLOADS,
+                        "Too many concurrent document uploads.",
+                        null,
+                        true));
+
+        mvc.perform(multipart("/api/rag/documents/upload")
+                        .file(file)
+                        .param("title", "Policy")
+                        .param("allowedDept", "ALL")
+                        .param("minRoleLevel", "10")
+                        .with(httpBasic("admin", "password")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_CONCURRENT_UPLOADS"));
+
+        verifyNoInteractions(uploadAuditService);
     }
 }

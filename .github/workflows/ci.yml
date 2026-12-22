@@ -43,4 +43,5 @@ jobs:
       env:
         POSTGRES_PASSWORD: ""
         AI_API_KEY: ci-dummy-key
+        RUN_DOCUMENT_UPLOAD_IT: "true"
       run: ./gradlew check --info

@@ -14,6 +14,16 @@ public class DocumentChunker {
     public static final int DEFAULT_OVERLAP_CHARS = 100;
     public static final int DEFAULT_MAX_CHUNKS = 100;
 
+    /**
+     * Raised when splitting a document would exceed {@link #maxChunks()}.
+     * Extends {@link IllegalArgumentException} for backward compatibility.
+     */
+    public static class ChunkLimitExceededException extends IllegalArgumentException {
+        public ChunkLimitExceededException(String message) {
+            super(message);
+        }
+    }
+
     private final int maxChunkChars;
     private final int overlapChars;
     private final int maxChunks;
@@ -93,7 +103,7 @@ public class DocumentChunker {
             String slice = pageText.substring(start, end).trim();
             if (!slice.isEmpty()) {
                 if (result.size() >= maxChunks) {
-                    throw new IllegalArgumentException(
+                    throw new ChunkLimitExceededException(
                             "Document exceeds maximum chunk count (" + maxChunks + ", maxChunkChars=" + maxChunkChars + ").");
                 }
                 result.add(new DocumentIngestionService.Chunk(pageNumber, slice));

@@ -1,21 +1,21 @@
-﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 12 全件詳細ログ）
+﻿# プロジェクト4 詳細品質・セキュリティ証跡書（Part 1 ~ Part 15 全件詳細ログ）
 
 ## 1. 本詳細証跡書の構成と要約版との役割分担
 
-本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 12（2026-12-17）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
+本証跡書は、プロジェクト4（社内権限ベース AI 業務アシスタント）の Part 1（2026-12-10）から Part 15（2026-12-22）にかけて発生した全品質・セキュリティ監査事象、欠陥検出、原因分析、是正措置、および検証証明を時系列で網羅的に記録する詳細版ドキュメントである。
 
 要約版（高レベルな進捗概要・アーキテクチャ統制・主要メトリクス一覧）は [EVIDENCE_REPORT.md](EVIDENCE_REPORT.md) を参照されたい。本詳細証跡書は、各事象の完全な再現性・追跡可能性・監査証跡としての役割を担い、要約版で参照される根拠資料として機能する。
 
 **構成:**
-- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 12）
-- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 541 ランディレクトリ）
+- §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 15）
+- §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 558 ランディレクトリ）
 - §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 114 件）
-- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 87 件）
+- §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 89 件）
 - §6: 未検証スコープおよび残存制約
 
 ---
 
-## 2. パート別（Part 1 ~ Part 10）エラー・欠陥・原因・是正・検証詳細タイムライン
+## 2. パート別（Part 1 ~ Part 15）エラー・欠陥・原因・是正・検証詳細タイムライン
 
 ### Part 1（2026-12-10）: 基盤・認証RBAC・監査基盤（ADV-006, call_ai.ps1 sandbox, P1-1~P1-5, P2）
 
@@ -480,7 +480,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | **根本原因** | 初期設計で成功監査が `REQUIRES_NEW` 分離されていたこと、複数コンストラクタ時の注入指定漏れ、およびコントローラローカル `@ExceptionHandler` ではコントローラ選択前のマルチパート例外を捕捉できない Spring MVC の処理順序。 |
 | **是正措置** | `DocumentChunker`（`\f` ページ・サロゲート境界・上限 100）・`DocumentUploadFailureCode`（固定 enum）・`DocumentUploadAuditService`（失敗専用 `REQUIRES_NEW`）・`DocumentIngestionService`（外部埋込先実行・次元/有限性/零ベクトル検証・同一トランザクション成功監査）・`DocumentUploadService`（`@Autowired`・`Semaphore` 制限・厳格 UTF-8/BOM/パス検証）・`DocumentAdminController`・`DocumentUploadExceptionAdvice`（`@RestControllerAdvice` + `ObjectProvider` + Fail-Closed）・`SecurityConfig`（URL 水準 `hasRole("ADMIN")`・`AccessDeniedHandler`）を実装。 |
 | **再発防止・改善策** | 埋込失敗判定をスタックトレース文字列一致から明示的 `EmbeddingCallException` ラップへ置換し、`audit/finding_queue.json` 全 114 件を `RESOLVED 98 / WAIVED 16 / OPEN 0`、隔離キュー 0 件へ収束。 |
-| **検証証明** | `./gradlew check`（`:test`, `:verifyConfigConsistency`, `:verifySanitization`, `:verifyZeroKorean`, `runRagEval` `30/30` `2.63ms`）`BUILD SUCCESSFUL in 29s`、`DocumentUploadIntegrationTest` 3/3 PASS（`12s`: 実機 Tomcat `413 CONTENT_TOO_LARGE` + `audit_logs`、成功監査失敗ロールバック、2 番目チャンク失敗ロールバック）、`liveE2eTest`（`RUN_LIVE_E2E=true`, 一時隔離 DB + 遠隔 `qwen4-unbound-128k:latest` + ローカル `bge-m3:latest`）`BUILD SUCCESSFUL in 41s`。 |
+| **検証証明** | `./gradlew check`（`:test`, `:verifyConfigConsistency`, `:verifySanitization`, `:verifyZeroKorean`, `runRagEval` `30/30` `2.63ms`）`BUILD SUCCESSFUL in 29s`、`DocumentUploadIntegrationTest` 3/3 PASS（`12s`: 実機 Tomcat `413 CONTENT_TOO_LARGE` + `audit_logs`、成功監査失敗ロールバック、2 番目チャンク失敗ロールバック。注: `@EnabledIfEnvironmentVariable("RUN_DOCUMENT_UPLOAD_IT")` 条件付きで、前回 CI では env 未設定のため SKIP され、`.github/workflows/ci.yml` への `RUN_DOCUMENT_UPLOAD_IT: "true"` 追加により CI 常時実行化）、`liveE2eTest`（`RUN_LIVE_E2E=true`, 一時隔離 DB + 遠隔 `qwen4-unbound-128k:latest` + ローカル `bge-m3:latest`）`BUILD SUCCESSFUL in 41s`。 |
 
 ---
 
@@ -720,9 +720,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 88 | `20261222_012137_20144_d4b147c9` | FAIL | L1_LOCAL_ONLY | Part 15 L1 検証（P0 `F-20261222012930-2B6F55` 検出 → 是正済み）。 |
 | 89 | `20261222_013145_2176_eb302798` | FAIL | L4_QUEUE_LOCKED | Part 15 L2 検証（L0/L1 PASS、L2 指摘 `@Autowired` 等是正・隔離 1 件整理済み）。 |
 
-**集計:**
+**集計（全 89 件中、個別分類対象 #1\~#70 および #88\~#89; #71\~#87 は集計行として一括記載）:**
 - PASS: 9 件（#7, #10, #11, #24, #40, #49, #52, #69, #70）
-- FAIL: 42 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#65, #67\~#68）
+- FAIL: 44 件（#6, #12\~#14, #16\~#18, #20\~#23, #25\~#39, #41, #43\~#44, #47\~#48, #55, #57\~#61, #63\~#65, #67\~#68, #88, #89）
 - ERROR: 19 件（#1\~#5, #8\~#9, #15, #19, #42, #45\~#46, #50\~#51, #53\~#54, #56, #62, #66）
 
 最終ゲート結果（各日の最終実行）:

@@ -22,6 +22,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DocumentUploadService {
+    /**
+     * Request byte ceiling (1 MiB) protects HTTP/memory footprint.
+     * Independently, {@link DocumentChunker} defaults (100 chunks x 800 chars, overlap 100)
+     * impose an effective text ceiling of roughly 70,100 chars (~7-8 ten-thousand chars)
+     * before returning {@link DocumentUploadFailureCode#CHUNK_LIMIT_EXCEEDED}.
+     */
     public static final long MAX_FILE_BYTES = 1_048_576L; // 1 MiB
     public static final int MAX_TITLE_CHARS = 255;
     public static final int MAX_ROLE_LEVEL = 100;
@@ -80,7 +86,15 @@ public class DocumentUploadService {
         }
 
         try {
-            DocumentIngestionService.validateActor(actor);
+            try {
+                DocumentIngestionService.validateActor(actor);
+            } catch (IllegalArgumentException ex) {
+                throw new DocumentUploadException(
+                        HttpStatus.UNAUTHORIZED,
+                        DocumentUploadFailureCode.INVALID_PARAM_TYPE,
+                        "Valid authenticated principal is required.",
+                        ex);
+            }
             String title = validateTitle(rawTitle);
             String allowedDept = validateDept(rawAllowedDept);
             if (minRoleLevel < 0 || minRoleLevel > MAX_ROLE_LEVEL) {
@@ -108,12 +122,6 @@ public class DocumentUploadService {
                 throw new DocumentUploadException(
                         HttpStatus.BAD_GATEWAY,
                         DocumentUploadFailureCode.EMBEDDING_DIMENSION_MISMATCH,
-                        ex.getMessage(),
-                        ex);
-            } catch (IllegalArgumentException ex) {
-                throw new DocumentUploadException(
-                        HttpStatus.BAD_REQUEST,
-                        DocumentUploadFailureCode.EMPTY_CONTENT,
                         ex.getMessage(),
                         ex);
             } catch (RuntimeException ex) {
@@ -313,12 +321,14 @@ public class DocumentUploadService {
     private List<DocumentIngestionService.Chunk> chunkDocument(String content) {
         try {
             return chunker.chunk(content);
+        } catch (DocumentChunker.ChunkLimitExceededException ex) {
+            String message = ex.getMessage() != null ? ex.getMessage() : "Document exceeds maximum chunk count.";
+            throw new DocumentUploadException(
+                    HttpStatus.BAD_REQUEST, DocumentUploadFailureCode.CHUNK_LIMIT_EXCEEDED, message, ex);
         } catch (IllegalArgumentException ex) {
             String message = ex.getMessage() != null ? ex.getMessage() : "Invalid document content.";
-            DocumentUploadFailureCode code = message.contains("maximum chunk count")
-                    ? DocumentUploadFailureCode.CHUNK_LIMIT_EXCEEDED
-                    : DocumentUploadFailureCode.EMPTY_CONTENT;
-            throw new DocumentUploadException(HttpStatus.BAD_REQUEST, code, message, ex);
+            throw new DocumentUploadException(
+                    HttpStatus.BAD_REQUEST, DocumentUploadFailureCode.EMPTY_CONTENT, message, ex);
         }
     }
 }

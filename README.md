@@ -53,6 +53,7 @@ flowchart LR
 | Method | Path | 概要 | 主な権限・検証 |
 |---|---|---|---|
 | `POST` | `/api/rag/query` | 権限フィルタ適用 RAG 問い合わせ | HTTP Basic 認証必須、部署・職級で事前絞り込み |
+| `POST` | `/api/rag/documents/upload` | 管理者向け文書アップロード・分割・埋め込み登録 | `ROLE_ADMIN` 必須、`1 MiB` バイト上限（`DocumentChunker` 既定 `100` チャンク × `800` 文字・重複 `100` 文字により実効テキスト上限は約 `70,100` 文字）、厳格 UTF-8・失敗監査 `REQUIRES_NEW` |
 | `POST` | `/api/approvals` | HITL 承認ドラフト（`PENDING`）起案 | 認証必須、JSON オブジェクト `payload` 検証、同一トランザクション監査ログ記録 |
 | `GET` | `/api/approvals/{id}` | 承認リクエスト詳細照会 | 起案者本人、または同一部署 `roleLevel >= 20`（`roleLevel >= 30` / `ALL` は全社）のみ閲覧可 |
 | `POST` | `/api/approvals/{id}/approve` | 承認および業務アクション実行 | `roleLevel >= 20`・起案者本人不可・`FOR UPDATE` + `PENDING` 条件による二重承認防止 |
