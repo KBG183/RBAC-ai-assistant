@@ -46,6 +46,43 @@ public class ApprovalRepository {
         return rows.stream().findFirst();
     }
 
+    public record VisibleApprovalRow(ApprovalRequest request, String requesterDeptCode) {}
+
+    public List<VisibleApprovalRow> findVisible(
+            long viewerId,
+            String viewerDeptCode,
+            boolean executive,
+            boolean deptApprover,
+            ApprovalStatus statusFilter,
+            int limit) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT a.id, a.requester_id, a.action_type, a.payload::text AS payload, a.status,
+                       a.reviewer_id, a.review_comment, a.created_at, a.reviewed_at,
+                       u.dept_code AS requester_dept_code
+                FROM approval_requests a
+                JOIN users u ON u.id = a.requester_id
+                WHERE 1 = 1
+                """);
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("viewerId", viewerId)
+                .addValue("limit", limit);
+        if (!executive) {
+            if (deptApprover) {
+                sql.append(" AND (a.requester_id = :viewerId OR UPPER(u.dept_code) = UPPER(:viewerDeptCode))");
+                params.addValue("viewerDeptCode", viewerDeptCode);
+            } else {
+                sql.append(" AND a.requester_id = :viewerId");
+            }
+        }
+        if (statusFilter != null) {
+            sql.append(" AND a.status = :statusFilter");
+            params.addValue("statusFilter", statusFilter.name());
+        }
+        sql.append(" ORDER BY a.created_at DESC, a.id DESC LIMIT :limit");
+        return jdbc.query(sql.toString(), params,
+                (rs, rowNum) -> new VisibleApprovalRow(mapRow(rs, rowNum), rs.getString("requester_dept_code")));
+    }
+
     public Optional<String> findRequesterDeptCode(long requesterId) {
         List<String> rows = jdbc.query(
                 "SELECT dept_code FROM users WHERE id = :userId",

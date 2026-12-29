@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-22T01:43:00.5766143Z",
+    "updated_utc":  "2026-12-29T01:30:32.4739391Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -1606,6 +1606,48 @@
                       "resolution_evidence":  "Added fail-closed principal field validation (userId, username, deptCode, roleLevel\u003e=0) in DocumentAdminController.upload and DocumentIngestionService.validateActor (invoked before embeddings in DocumentUploadService.upload), removed legacy unaudited 3-arg constructor/ingest, and wrapped embedding exceptions deterministically.",
                       "waive_reason":  "",
                       "resolved_utc":  "2026-12-22T01:31:10.3870107Z"
+                  },
+                  {
+                      "id":  "F-20261229012851-4D5CDD",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/approval/ApprovalService.java",
+                      "line":  113,
+                      "rule":  "AUDIT",
+                      "evidence":  "boolean executive = isExecutive(viewer);",
+                      "source_run_id":  "20261229_012753_3388_10e5148f",
+                      "created_utc":  "2026-12-29T01:28:51.9018001Z",
+                      "resolution_evidence":  "ApprovalService.listVisible now requires deptApprover \u0026\u0026 isExecutive(viewer) before granting global scope; covered by ApprovalListSecurityTest.nonApproverWithDeptAllDoesNotReceiveExecutiveListScope (PASS).",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-29T01:30:32.3413213Z"
+                  },
+                  {
+                      "id":  "F-20261229012851-4D2A2B",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java",
+                      "line":  285,
+                      "rule":  "AUDIT",
+                      "evidence":  "activeStreamsByUser.remove(userId, counter);",
+                      "source_run_id":  "20261229_012753_3388_10e5148f",
+                      "created_utc":  "2026-12-29T01:28:51.9053118Z",
+                      "resolution_evidence":  "AssistantStreamController.tryAcquireSlot and releaseUserSlot now update activeStreamsByUser atomically via ConcurrentHashMap.compute / computeIfPresent; zero check-then-remove race.",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-29T01:30:32.4370077Z"
+                  },
+                  {
+                      "id":  "F-20261229012851-42B810",
+                      "status":  "RESOLVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java",
+                      "line":  97,
+                      "rule":  "AUDIT",
+                      "evidence":  "recordStreamAudit(principal, requestId, \"PRE_STREAM_BLOCKED:\" + ex.getClass().getSimpleName(), startedNanos);",
+                      "source_run_id":  "20261229_012753_3388_10e5148f",
+                      "created_utc":  "2026-12-29T01:28:51.9053118Z",
+                      "resolution_evidence":  "AssistantStreamController uses fail-closed recordMandatoryStreamAudit for pre-stream rejection, rate-limit, and executor saturation; covered by AssistantStreamControllerWebMvcTest.preStreamAuditFailurePropagatesFailClosed (PASS).",
+                      "waive_reason":  "",
+                      "resolved_utc":  "2026-12-29T01:30:32.4739391Z"
                   }
               ]
 }

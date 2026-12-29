@@ -84,7 +84,7 @@ tasks.register('verifyZeroKorean') {
 				}
 			}
 		}
-		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.js', '**/*.css', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
 		scanTree(file('docs'), ['**/*.md'])
 		scanTree(file('prompts'), ['**/*.md'])
 		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])
@@ -142,7 +142,30 @@ tasks.register('verifySanitization') {
 				scanLines(f)
 			}
 		}
-		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
+		scanTree(file('src'), ['**/*.java', '**/*.xml', '**/*.sql', '**/*.html', '**/*.js', '**/*.css', '**/*.yaml', '**/*.yml', '**/*.properties', '**/*.json'])
+		// Guard static JS against unsafe DOM injection and dynamic code execution APIs
+		def staticJsDir = file('src/main/resources/static')
+		def unsafeJsPatterns = [
+			['(?<![A-Za-z0-9_])innerHTML\\s*=', 'Unsafe DOM API (innerHTML assignment)'],
+			['(?<![A-Za-z0-9_])outerHTML\\s*=', 'Unsafe DOM API (outerHTML assignment)'],
+			['(?<![A-Za-z0-9_])insertAdjacentHTML\\s*\\(', 'Unsafe DOM API (insertAdjacentHTML)'],
+			['(?<![A-Za-z0-9_])document\\.write\\s*\\(', 'Unsafe DOM API (document.write)'],
+			['(?<![A-Za-z0-9_.])eval\\s*\\(', 'Dynamic code execution (eval)'],
+			['(?<![A-Za-z0-9_])new\\s+Function\\s*\\(', 'Dynamic code execution (new Function)']
+		]
+		if (staticJsDir.exists()) {
+			fileTree(dir: staticJsDir, includes: ['**/*.js']).each { File f ->
+				def rel = project.relativePath(f).replace('\\', '/')
+				def lines = f.readLines('UTF-8')
+				for (int i = 0; i < lines.size(); i++) {
+					unsafeJsPatterns.each { p ->
+						if (lines[i] =~ p[0]) {
+							violations.add("${rel}:L${i + 1} [${p[1]}]")
+						}
+					}
+				}
+			}
+		}
 		scanTree(file('docs'), ['**/*.md'])
 		scanTree(file('prompts'), ['**/*.md'])
 		scanTree(file('audit'), ['**/*.md', 'finding_queue.json'], ['runs/**'])

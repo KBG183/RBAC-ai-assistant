@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社内権限ベース AI 業務アシスタント</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>社内権限ベース AI 業務アシスタント</h1>
+      <span class="subtitle">RBAC RAG / HITL 承認 / 監査ログ デモ UI</span>
+    </div>
+    <div id="user-badge" class="user-badge" hidden>
+      <span id="user-summary"></span>
+      <button id="logout-btn" type="button" class="btn btn-secondary">ログアウト</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card auth-card" aria-label="ログイン・アカウント切替">
+      <h2>アカウント認証・切替</h2>
+      <form id="login-form" class="auth-form" autocomplete="off">
+        <div class="field">
+          <label for="account-preset">デモアカウント選択（dev 有効・認証後表示）</label>
+          <select id="account-preset">
+            <option value="">-- ユーザー名を直接入力 --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="username-input">ユーザー名</label>
+          <input id="username-input" type="text" required placeholder="例: dev_sales_staff">
+        </div>
+        <div class="field">
+          <label for="password-input">パスワード</label>
+          <input id="password-input" type="password" required placeholder="認証情報を入力">
+        </div>
+        <div class="field field-actions">
+          <button id="login-btn" type="submit" class="btn btn-primary">認証・切替</button>
+        </div>
+      </form>
+      <p class="auth-note">認証情報はブラウザのメモリ上のみに保持され、ストレージには保存されません。</p>
+      <p id="status-banner" class="banner" hidden></p>
+    </section>
+
+    <div id="workspace" class="grid" hidden>
+      <section class="card chat-card" aria-label="SSE チャット">
+        <div class="card-header">
+          <h2>AI アシスタント（SSE ストリーミング）</h2>
+          <span id="stream-meta" class="meta-text"></span>
+        </div>
+        <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <textarea id="chat-input" rows="2" placeholder="質問を入力してください（例: 営業部の出張規定を教えてください）" required></textarea>
+          <div class="chat-actions">
+            <button id="chat-send-btn" type="submit" class="btn btn-primary">送信</button>
+            <button id="chat-cancel-btn" type="button" class="btn btn-secondary" disabled>中断</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card approvals-card" aria-label="HITL 承認トレイ">
+        <div class="card-header">
+          <h2>HITL 承認トレイ</h2>
+          <div class="inline-controls">
+            <select id="approval-status-filter" aria-label="承認ステータス絞り込み">
+              <option value="">全件</option>
+              <option value="PENDING" selected>PENDING</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+            <button id="refresh-approvals-btn" type="button" class="btn btn-secondary">更新</button>
+          </div>
+        </div>
+        <div id="approval-list" class="list-container"></div>
+      </section>
+
+      <section class="card audit-card" aria-label="監査ログ">
+        <div class="card-header">
+          <h2>監査ログ</h2>
+          <div class="inline-controls">
+            <button id="refresh-audit-btn" type="button" class="btn btn-secondary">更新</button>
+          </div>
+        </div>
+        <p id="audit-scope-note" class="meta-text"></p>
+        <div class="table-wrap">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>時刻</th>
+                <th>ユーザー</th>
+                <th>部署/Lv</th>
+                <th>操作/質問</th>
+                <th>応答/結果</th>
+                <th>モデル</th>
+                <th>ms</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 114 件台帳・`audit/evidence/*` 89 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 117 件台帳・`audit/evidence/*` 89 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
@@ -10,8 +10,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Part 10 / Phase 6-5 v1.0 基準線確定時点）**:
-  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）、Phase 7-3（Part 15: 管理者向け文書投入 API `DocumentAdminController`・`DocumentUploadService`・`DocumentChunker`・`DocumentUploadAuditService`・`DocumentUploadExceptionAdvice`、実機 Tomcat `413` 監査・DB ロールバック統合テスト、`liveE2eTest` `PASS`）
-  - **次期計画（v1.2）**: Phase 8（Part 16\~20: デモ Web UI / SSE ストリーミング・拡張評価セット・最終リリース締め）
+  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）、Phase 7-3（Part 15: 管理者向け文書投入 API `DocumentAdminController`・`DocumentUploadService`・`DocumentChunker`・`DocumentUploadAuditService`・`DocumentUploadExceptionAdvice`、実機 Tomcat `413` 監査・DB ロールバック統合テスト、`liveE2eTest` `PASS`）、Phase 8-1（Part 16\~17: デモ Web UI `src/main/resources/static/{index.html,styles.css,app.js}`・SSE ストリーミング `AssistantStreamController`・`GET /api/auth/me`・`dev` 限定認証必須 `GET /api/dev/accounts`・`GET /api/approvals` N+1 解消・`GET /api/audit-logs` 非管理者マスキング・`build.gradle` `.js`/`.css` および DOM 安全ゲート拡張、事前/L1/L2 監査 P1 3 件解消 `OPEN = 0`、実機ブラウザ E2E `PASS`）
+  - **次期計画（v1.2）**: Phase 8-2\~8-3（Part 18\~20: 拡張評価セット・最終リリース締め）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |

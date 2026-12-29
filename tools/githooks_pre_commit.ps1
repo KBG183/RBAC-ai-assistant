@@ -58,8 +58,10 @@ foreach ($rel in $stagedFiles) {
         $violations += "FORBIDDEN_STAGED_FILE: $normRel"
         continue
     }
-    $stageLine = (& git -C $repoRoot ls-files --stage -- $normRel 2>$null | Select-Object -First 1)
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($stageLine)) {
+    $stageLines = @(& git -C $repoRoot ls-files --stage -- $normRel 2>$null)
+    $stageExit = $LASTEXITCODE
+    $stageLine = if ($stageLines.Count -gt 0) { $stageLines[0] } else { '' }
+    if ($stageExit -ne 0 -or [string]::IsNullOrWhiteSpace($stageLine)) {
         $violations += "STAGED_OBJECT_TYPE_CHECK_FAILED: $normRel"
         continue
     }

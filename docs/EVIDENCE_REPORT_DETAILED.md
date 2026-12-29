@@ -9,7 +9,7 @@
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 15）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 558 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 114 件）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 117 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 89 件）
 - §6: 未検証スコープおよび残存制約
 
@@ -482,6 +482,19 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | **再発防止・改善策** | 埋込失敗判定をスタックトレース文字列一致から明示的 `EmbeddingCallException` ラップへ置換し、`audit/finding_queue.json` 全 114 件を `RESOLVED 98 / WAIVED 16 / OPEN 0`、隔離キュー 0 件へ収束。 |
 | **検証証明** | `./gradlew check`（`:test`, `:verifyConfigConsistency`, `:verifySanitization`, `:verifyZeroKorean`, `runRagEval` `30/30` `2.63ms`）`BUILD SUCCESSFUL in 29s`、`DocumentUploadIntegrationTest` 3/3 PASS（`12s`: 実機 Tomcat `413 CONTENT_TOO_LARGE` + `audit_logs`、成功監査失敗ロールバック、2 番目チャンク失敗ロールバック。注: `@EnabledIfEnvironmentVariable("RUN_DOCUMENT_UPLOAD_IT")` 条件付きで、前回 CI では env 未設定のため SKIP され、`.github/workflows/ci.yml` への `RUN_DOCUMENT_UPLOAD_IT: "true"` 追加により CI 常時実行化）、`liveE2eTest`（`RUN_LIVE_E2E=true`, 一時隔離 DB + 遠隔 `qwen4-unbound-128k:latest` + ローカル `bge-m3:latest`）`BUILD SUCCESSFUL in 41s`。 |
 
+### Part 16\~17（2026-12-29）: Phase 8-1 — デモ Web UI・SSE ストリーミング・実機ブラウザ E2E 検証
+
+#### 事象 16-1: 事前/事後 L0\~L2 監査是正および実機ブラウザ E2E（`[hidden]` CSS 修正・RAG 出典・承認失敗経路）
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-29 / Phase 8-1 / `qwen4-unbound-128k:latest`・`z-ai/glm-5.3-flash`・`gpt-6.3-astra`・実機ブラウザ（`http://localhost:18080/`） / PostgreSQL `pgvector` + ローカル `bge-m3:latest` |
+| **エラー/所見** | 事前並列監査（`Qwen + Nvidia + Codex`）で `GET /api/dev/accounts` 認証条件の曖昧さ・`ApprovalService` 権限定義との整合・非管理者監査ログ原文露出・SSE 切断後 `complete()` 競合・`.js`/`.css` ゲート欠落を指摘。事後 L1（`Qwen + Nvidia` 4-pass）で `ApprovalRepository.findVisible` の N+1（`dept_code` 再取得）を検出。事後 L2（`Codex`）で P1 3 件（`F-20261229012851-4D5CDD` `deptCode=ALL` 非承認者の全社一覧参照、`F-20261229012851-4D2A2B` 同時ストリーム枠の `remove` 競合、`F-20261229012851-42B810` 事前拒否監査の例外握りつぶし）および P2 4 件を検出。実機ブラウザ E2E では `.grid`/`.user-badge` の `display` 指定が UA `[hidden]` を上書きし未認証画面でワークスペースが視覚表示される CSS 欠陥を検出。 |
+| **根本原因** | 非承認者判定・同時実行カウンタ更新の非原子性、事前拒否時の監査 Fail-Closed 欠落、`verifyZeroKorean`/`verifySanitization` の静的 JS/CSS 対象外、および CSS の `[hidden]` 未指定。 |
+| **是正措置** | `build.gradle` に `**/*.js`/`**/*.css` および危険 DOM API 禁止検査を追加。`SecurityConfig` に静的 GET `permitAll`・厳格 CSP・`/api/**` `Cache-Control: no-store`・同一オリジン検証・XHR `401` 時の `WWW-Authenticate` 抑止を実装。`AuthMeController`・`DevAccountController`（`dev` + `app.dev-ui.enabled=true` + 認証必須）・`ApprovalService.listVisible`（`deptApprover && isExecutive` 制約 + `u.dept_code` プロジェクションで N+1 解消）・`AuditLogController`（非管理者 `user_id` 強制 + `[REDACTED]` マスキング）・`AssistantStreamController`（`ConcurrentHashMap.compute` 原子枠管理・事前拒否 Fail-Closed 監査・コードポイント境界チャンク分割・`no-store, no-cache, no-transform`）・静的 UI（`index.html`, `styles.css` `[hidden] { display: none !important; }`, `app.js` 世代番号 + `AbortController`）を実装。 |
+| **再発防止・改善策** | 静的 JS の `innerHTML`/`eval`/`new Function` 禁止および `.js`/`.css` の Zero-Korean/サニタイズ検査を Gradle L0 ゲートへ恒久化し、L4 Finding Queue 3 件を `RESOLVED`（`OPEN = 0`, `TOTAL = 117`）へ収束。 |
+| **検証証明** | `AssistantStreamControllerWebMvcTest`・`ApprovalListSecurityTest`・`AuditLogQuerySecurityTest`・`StaticUiSecurityTest` 追加、`./gradlew check` 全ゲート PASS（`runRagEval` `30/30`）、実機ブラウザ E2E（`http://localhost:18080/`）にて ① 未認証 `[hidden]` 非表示（`display: none`）② `dev_sales_staff` SSE RAG 応答（`intent=RAG_QUERY`, `qwen4-unbound-128k:latest`, `4436ms`, 出典 `営業部有給休暇規定(E2E) (p.1, chunk #97)`, 監査 ID `137`）③ `dev_admin` 承認クリック（未対応 `CREATE_EXPENSE` `#50` → `HTTP 400` + 監査 ID `139` `HITL_APPROVED_FAILED`）を確認。 |
+
 ---
 
 ## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-22）
@@ -517,9 +530,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 114 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 117 件）
 
-全項目総数: **114 件**（RESOLVED 98 件 / WAIVED 16 件 / OPEN 0 件）
+全項目総数: **117 件**（RESOLVED 101 件 / WAIVED 16 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -637,6 +650,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 112 | `F-20261217070445-909B48` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/audit/BindingFailureAuditAdvice.java:62` | fail-open-exception-handler | サービス層で `IllegalArgumentException` を監査済みのため重複記録防止として免除。 |
 | 113 | `F-20261217070445-A1B2E9` | WAIVED | MEDIUM | `src/main/java/com/enterprise/assistant/personal/PersonalWorkController.java:59` | fail-open-exception-handler | `PersonalWorkService` で `PersonalRecordNotFoundException` 監査済みのため重複防止として免除。 |
 | 114 | `F-20261222012930-2B6F55` | RESOLVED | P0 | `src/main/java/com/enterprise/assistant/rag/DocumentAdminController.java:45` | AUDIT | `DocumentAdminController.upload`・`DocumentIngestionService.validateActor` へ `principal` 各項目 fail-closed 検証を追加し、未監査3引数経路を削除・埋込例外を明示ラップして是正。 |
+| 115 | `F-20261229012851-4D5CDD` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/approval/ApprovalService.java:113` | AUDIT | `listVisible` で `deptApprover && isExecutive(viewer)` を要求し `deptCode=ALL` 非承認者の全社参照を遮断（`ApprovalListSecurityTest.nonApproverWithDeptAllDoesNotReceiveExecutiveListScope` PASS）。 |
+| 116 | `F-20261229012851-4D2A2B` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java:285` | AUDIT | `tryAcquireSlot` / `releaseUserSlot` を `ConcurrentHashMap.compute` / `computeIfPresent` による原子的更新へ置換し同時枠レースを解消。 |
+| 117 | `F-20261229012851-42B810` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java:97` | AUDIT | 事前拒否・レート制限・実行枠飽和時の監査記録を Fail-Closed `recordMandatoryStreamAudit` へ変更（`AssistantStreamControllerWebMvcTest.preStreamAuditFailurePropagatesFailClosed` PASS）。 |
 
 ---
 

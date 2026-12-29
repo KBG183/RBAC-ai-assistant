@@ -95,13 +95,35 @@ public class ApprovalService {
         validatePrincipal(viewer);
         ApprovalRequest found = approvalRepository.findById(requestId)
                 .orElseThrow(() -> new ApprovalNotFoundException(requestId));
-        if (!Objects.equals(found.requesterId(), viewer.userId())) {
-            if (viewer.roleLevel() < MIN_APPROVER_ROLE_LEVEL) {
-                throw new AccessDeniedException("Insufficient permissions to view approval request.");
-            }
-            validateDepartmentScope(viewer, found.requesterId());
+        if (!canView(found, viewer)) {
+            throw new AccessDeniedException("Insufficient permissions to view approval request.");
         }
         return found;
+    }
+
+    public List<ApprovalListItemResponse> listVisible(
+            ApprovalStatus statusFilter,
+            int limit,
+            AssistantUserPrincipal viewer) {
+        validatePrincipal(viewer);
+        int boundedLimit = limit <= 0 ? 20 : limit;
+        if (boundedLimit > 100) {
+            throw new IllegalArgumentException("limit must be between 1 and 100.");
+        }
+        boolean deptApprover = isDeptApprover(viewer);
+        boolean executive = deptApprover && isExecutive(viewer);
+        List<ApprovalRepository.VisibleApprovalRow> rows = approvalRepository.findVisible(
+                viewer.userId(),
+                viewer.deptCode(),
+                executive,
+                deptApprover,
+                statusFilter,
+                boundedLimit);
+        return rows.stream()
+                .map(row -> ApprovalListItemResponse.from(
+                        row.request(),
+                        canDecide(row.request(), row.requesterDeptCode(), viewer)))
+                .toList();
     }
 
     public ApprovalRequest approve(long requestId, ApprovalDecisionRequest decision, AssistantUserPrincipal reviewer) {
@@ -110,6 +132,53 @@ public class ApprovalService {
 
     public ApprovalRequest reject(long requestId, ApprovalDecisionRequest decision, AssistantUserPrincipal reviewer) {
         return transition(requestId, ApprovalStatus.REJECTED, decision, reviewer);
+    }
+
+    private boolean canView(ApprovalRequest request, AssistantUserPrincipal viewer) {
+        if (Objects.equals(request.requesterId(), viewer.userId())) {
+            return true;
+        }
+        if (!isDeptApprover(viewer)) {
+            return false;
+        }
+        return isWithinDepartmentScope(viewer, request.requesterId());
+    }
+
+    private boolean canDecide(ApprovalRequest request, String requesterDeptCode, AssistantUserPrincipal viewer) {
+        if (request.status() != ApprovalStatus.PENDING) {
+            return false;
+        }
+        if (!isDeptApprover(viewer)) {
+            return false;
+        }
+        if (Objects.equals(request.requesterId(), viewer.userId())) {
+            return false;
+        }
+        if (isExecutive(viewer)) {
+            return true;
+        }
+        return requesterDeptCode != null
+                && viewer.deptCode() != null
+                && requesterDeptCode.equalsIgnoreCase(viewer.deptCode());
+    }
+
+    private static boolean isDeptApprover(AssistantUserPrincipal principal) {
+        return principal.roleLevel() >= MIN_APPROVER_ROLE_LEVEL;
+    }
+
+    private static boolean isExecutive(AssistantUserPrincipal principal) {
+        return principal.roleLevel() >= EXECUTIVE_APPROVER_ROLE_LEVEL
+                || "ALL".equalsIgnoreCase(principal.deptCode());
+    }
+
+    private boolean isWithinDepartmentScope(AssistantUserPrincipal actor, long requesterId) {
+        if (isExecutive(actor)) {
+            return true;
+        }
+        String requesterDept = approvalRepository.findRequesterDeptCode(requesterId).orElse(null);
+        return requesterDept != null
+                && actor.deptCode() != null
+                && requesterDept.equalsIgnoreCase(actor.deptCode());
     }
 
     private ApprovalRequest transition(

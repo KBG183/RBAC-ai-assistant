@@ -2,6 +2,8 @@ package com.enterprise.assistant.approval;
 
 import com.enterprise.assistant.security.AssistantUserPrincipal;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,12 +12,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * REST endpoints for proposing, inspecting, approving, and rejecting HITL actions.
+ * REST endpoints for proposing, listing, inspecting, approving, and rejecting HITL actions.
  */
 @RestController
 @RequestMapping("/api/approvals")
@@ -24,6 +27,27 @@ public class ApprovalController {
 
     public ApprovalController(ApprovalService approvalService) {
         this.approvalService = approvalService;
+    }
+
+    @GetMapping
+    public List<ApprovalListItemResponse> list(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false, defaultValue = "20") int limit,
+            @AuthenticationPrincipal AssistantUserPrincipal principal) {
+        requirePrincipal(principal);
+        ApprovalStatus statusFilter = parseStatus(status);
+        return approvalService.listVisible(statusFilter, limit, principal);
+    }
+
+    private static ApprovalStatus parseStatus(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return ApprovalStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid approval status filter. Expected PENDING, APPROVED, or REJECTED.");
+        }
     }
 
     @PostMapping
