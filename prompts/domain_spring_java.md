@@ -9,3 +9,7 @@
 - For endpoints accepting `multipart/form-data`, flag `MaxUploadSizeExceededException`/`MultipartException` audit handlers placed only in a controller-local `@ExceptionHandler` (require global `@RestControllerAdvice` or equivalent resolver + real servlet-container verification).
 - When a new global `@RestControllerAdvice` injects project-specific beans, verify `@WebMvcTest` slice compatibility (e.g., `ObjectProvider<T>` with fail-closed guard or slice imports).
 - Flag Spring beans (`@Service`/`@Component`) with 2+ constructors, no no-arg constructor, and no `@Autowired` on the injection constructor. Do NOT flag single-constructor beans.
+- SSE: After `send()` throws `IOException`, avoid explicit `complete()`/`completeWithError()`.
+- Concurrency: Verify atomic per-key admission, release, and cleanup under races.
+- Audit: Where mandatory, verify durable audit handling for pre-stream rejection and persistence failures.
+- RBAC: Verify wildcard scopes cannot bypass independent role or approval requirements.
