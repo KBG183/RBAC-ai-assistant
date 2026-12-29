@@ -42,6 +42,8 @@ out/
 audit/runs/
 audit/cache/
 audit/audit.log
+audit/engine_metrics.jsonl
+audit/nvidia_token_ledger.csv
 audit/evidence/*/
 docs/daily_audit_temp.log
 scratch/

@@ -24,7 +24,7 @@
   - **Mode 1（標準・Antigravity主導）**: 実装者＝Antigravity / L2・L3監査陣＝`Qwen + Codex`（明示指示時のみ `-IncludeClaude` 追加）
   - **Mode 2（Codex主導）**: 実装者＝OpenAI Codex / L2・L3監査陣＝`Qwen + Antigravity`（明示指示時のみ `-IncludeClaude` 追加）
 - **実行トラック（L0\~L4 は `GEMINI.md` §1 準拠）**:
-  - **L1（日常インナーループ）**: `run_pipeline_core.ps1 -ManifestPath project_manifest.json -LocalOnly` で `Qwen` + `Nvidia 550B` を並列実行。
+  - **L1（日常インナーループ）**: `run_pipeline_core.ps1 -ManifestPath project_manifest.json -IncludeNvidia -SkipCodex -SkipClaude` で `Qwen` + `Nvidia` を並列実行（`-LocalOnly` は `Qwen` 単独実行であり `-IncludeNvidia` と併用不可）。
   - **L2（アウターゲート）**: `run_pipeline_core.ps1 -ManifestPath project_manifest.json` により L1 結果を再利用し `Codex` 1-Shot を実行（`P2`/advisory は `l4_advisory_findings.json` へ非遮断分離、`P0/P1` のみ遮断）。
 
 ---
