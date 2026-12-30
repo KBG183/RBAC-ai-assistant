@@ -23,6 +23,18 @@
    - *Detection hint*: Inspect `*Approval*Service.java` and `*Repository.java` for non-atomic read-then-save transitions or missing actor equality checks.
 2. **[P1] Mandatory & Fail-Closed Audit Logging**: Every query and approval decision—including denied, blocked, and exception paths—MUST persist an audit record without raw PII/secrets. Failure to write an audit log must abort/propagate rather than silently succeeding.
    - *Detection hint*: Check `catch` / `finally` blocks in `*Service.java` for swallowed audit exceptions or missing failure-path audit writes.
+3. **[P1] Failure Audit Durability & Constraint Reachability**: When business execution rolls back, required failure-audit records MUST remain durable (e.g., independent transaction such as `REQUIRES_NEW` or equivalent), and DB `CHECK` constraints MUST match reachable states (avoid unreachable `'FAILED'` constraints on rolled-back tables). Do NOT grant PASS solely on a `REQUIRES_NEW` annotation—verify proxy boundaries (no self-invocation bypass), lock-wait risks, connection-pool usage, and FK references to rolled-back rows.
+   - *Detection hint*: Trace rollback paths across `*Service.java`, `*Executor.java`, and `V*.sql` `CHECK` constraints.
 
-## 5. Proof-First & No Noise (P2)
+## 5. Strict Tool-Calling Argument Validation (P1)
+1. **[P1] Deny-by-Default JSON Argument Parsing**: Tool/function-calling JSON arguments MUST reject unknown keys, duplicate keys, trailing tokens, and implicit type coercion, while preserving business-required decimal scale/precision from raw input through validation.
+   - *Detection hint*: Inspect tool routers and payload validators (e.g., in Jackson 3 Java code, examples include `USE_BIG_DECIMAL_FOR_FLOATS`, `STRICT_DUPLICATE_DETECTION`, and `FAIL_ON_TRAILING_TOKENS`, verifying subsequent normalization does not drop scale).
+
+## 6. Proof-First & No Noise (P2)
 - **[P2] Citation Requirement**: Every finding MUST cite exact `[file:line]` and concrete bypass/mismatch evidence; do not report speculative defects on uninspected files.
+
+## 7. Spring Boot MVC Pre-Controller & Wiring Integrity (P1, Spring Boot Only)
+> Apply ONLY to Spring Boot / Spring MVC projects. Do NOT flag non-Spring projects or single-constructor beans.
+1. **[P1] Pre-Controller Multipart Exception Auditing**: On endpoints accepting `multipart/form-data`, mandatory audit logging for `MaxUploadSizeExceededException` and `MultipartException` placed ONLY in a controller-local `@ExceptionHandler` MUST be flagged—these exceptions are raised by `DispatcherServlet` before controller selection and bypass local handlers (verify via global `@RestControllerAdvice` or equivalent resolver + real servlet-container integration test).
+2. **[P1] Global Advice `@WebMvcTest` Slice Compatibility**: When adding a global `@RestControllerAdvice` that injects project-specific beans/services, verify slice-test compatibility (e.g., `ObjectProvider<T>` with fail-closed null guard or explicit test imports) so unrelated controller `@WebMvcTest` slices do not fail context startup.
+3. **[P1] Multi-Constructor Spring Bean Wiring**: Flag `@Service`/`@Component`/`@Controller`/`@RestController` classes declaring 2+ constructors with no no-arg constructor and no `@Autowired` on the intended injection constructor (causes Spring context boot failure). Do NOT flag single-constructor beans (Spring resolves them implicitly).

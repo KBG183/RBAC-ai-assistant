@@ -44,12 +44,24 @@ try {
         [PSCustomObject]@{
             Id      = 'QE-CMD-004'
             Scope   = 'Segment'
+            Pattern = '(?i)\bgit(?:\.exe)?\b(?:\s+(?:-[Cc]\s+\S+|--no-pager|--bare))*\s+(?:reset\b.*?\s--hard\b|clean\b.*?(?:\s-[a-z]*f|\s--force\b)|checkout\s+(?:HEAD\s+--\s+\.|--\s+\.|\.(?:\s|$))|restore\s+(?:\.(?:\s|$)|--worktree\b))'
+            Reason  = 'Destructive Git command (reset --hard, clean -f/--force, checkout ., restore .) is blocked.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-005'
+            Scope   = 'Command'
+            Pattern = '(?is)(?:>|>>|Set-Content|Add-Content|Out-File|New-Item|WriteAllText|WriteAllLines|WriteAllBytes|Copy-Item|Move-Item|Remove-Item|Rename-Item|\btee\b|\brobocopy\b|\bdel\b|\berase\b|\brm\b|\bmv\b|\bcp\b|\bcopy\b|\bmove\b|python(?:3)?\s+-c\b).*?(?:^|[\s"''/\\])\.agents[/\\]hooks(?:\.json|[/\\])'
+            Reason  = 'Direct shell modification of .agents/hooks* is blocked.'
+        },
+        [PSCustomObject]@{
+            Id      = 'QE-CMD-006'
+            Scope   = 'Segment'
             Pattern = '(?i)(?:^|\s|&)\s*["'']?(?:[^\s"'']*[\\/])?(?:codex|claude)(?:\.exe|\.cmd)?["'']?(?=\s|$)'
             Exclude = '(?i)^\s*(?:(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*-File\s+|&\s*)?["'']?(?:[^\s"'']*[\\/])?(?:call_ai|call_claude|call_codex)\.ps1\b'
             Reason  = 'Direct codex/claude CLI invocation is blocked. Use ./tools/universal-audit-core/call_ai.ps1.'
         },
         [PSCustomObject]@{
-            Id      = 'QE-CMD-005'
+            Id      = 'QE-CMD-007'
             Scope   = 'Segment'
             Pattern = '(?i)\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*-(?:Command|c)\b[^\r\n]*\$[A-Za-z_]'
             Reason  = 'Inline PowerShell (-Command with $ variable expansion) is blocked (INCIDENT-62). Write a script in scratch/*.ps1 and run via -File.'

@@ -68,6 +68,18 @@ try {
         $checkPath = $parent
     }
 
+    # Self-protection: block direct writes to harness hooks and audit evidence
+    $protectedHooksJson = [IO.Path]::GetFullPath((Join-Path $projectRoot '.agents\hooks.json'))
+    $protectedHooksDir = ([IO.Path]::GetFullPath((Join-Path $projectRoot '.agents\hooks')) + [IO.Path]::DirectorySeparatorChar)
+    $protectedEvidenceDir = ([IO.Path]::GetFullPath((Join-Path $projectRoot 'logs\audit_evidence')) + [IO.Path]::DirectorySeparatorChar)
+    if ($fullTarget.Equals($protectedHooksJson, [StringComparison]::OrdinalIgnoreCase) -or
+        $fullTarget.StartsWith($protectedHooksDir, [StringComparison]::OrdinalIgnoreCase) -or
+        $fullTarget.StartsWith($protectedEvidenceDir, [StringComparison]::OrdinalIgnoreCase)) {
+        $resp = @{ decision = 'deny'; reason = "pre_write_guard blocked direct modification of protected path: $fullTarget" } | ConvertTo-Json -Compress
+        [Console]::Out.Write($resp)
+        exit 0
+    }
+
     # Prevent token waste: block write_file into scratch/runs/ when an existing source file matches
     $runsPrefix = ([IO.Path]::GetFullPath((Join-Path $projectRoot 'scratch\runs')) + [IO.Path]::DirectorySeparatorChar)
     if ($toolName -eq 'write_file' -and $fullTarget.StartsWith($runsPrefix, [StringComparison]::OrdinalIgnoreCase)) {
