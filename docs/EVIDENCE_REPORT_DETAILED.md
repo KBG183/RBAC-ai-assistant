@@ -9,7 +9,7 @@
 **構成:**
 - §2: パート別エラー・欠陥・原因・是正・検証詳細タイムライン（Part 1 ~ Part 15）
 - §3: `audit/runs/` 日次・モデル別 AI 監査実行集計（全 558 ランディレクトリ）
-- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 117 件）
+- §4: Finding Queue 全件追跡台帳（`audit/finding_queue.json` 全 118 件）
 - §5: パイプラインゲート実行アーカイブ（`audit/evidence/*` 全 89 件）
 - §6: 未検証スコープおよび残存制約
 
@@ -495,6 +495,19 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | **再発防止・改善策** | 静的 JS の `innerHTML`/`eval`/`new Function` 禁止および `.js`/`.css` の Zero-Korean/サニタイズ検査を Gradle L0 ゲートへ恒久化し、L4 Finding Queue 3 件を `RESOLVED`（`OPEN = 0`, `TOTAL = 117`）へ収束。 |
 | **検証証明** | `AssistantStreamControllerWebMvcTest`・`ApprovalListSecurityTest`・`AuditLogQuerySecurityTest`・`StaticUiSecurityTest` 追加、`./gradlew check` 全ゲート PASS（`runRagEval` `30/30`）、実機ブラウザ E2E（`http://localhost:18080/`）にて ① 未認証 `[hidden]` 非表示（`display: none`）② `dev_sales_staff` SSE RAG 応答（`intent=RAG_QUERY`, `qwen4-unbound-128k:latest`, `4436ms`, 出典 `営業部有給休暇規定(E2E) (p.1, chunk #97)`, 監査 ID `137`）③ `dev_admin` 承認クリック（未対応 `CREATE_EXPENSE` `#50` → `HTTP 400` + 監査 ID `139` `HITL_APPROVED_FAILED`）を確認。 |
 
+### Part 18（2026-12-30）: Phase 8-2 — 50 問拡張評価セット（RAG RBAC + Tool IDOR・誤呼出検証）
+
+#### 事象 18-1: 事前/事後 L0\~L2 監査是正および `in-memory-rbac-tool` 50 問定量計測
+
+| 項目 | 詳細 |
+|---|---|
+| **発生日時・ツール/モデル** | 2026-12-30 / Phase 8-2 / `qwen4-unbound-128k:latest`・`z-ai/glm-5.3-flash`・`gpt-6.3-astra` / Gradle `runExtendedEval` |
+| **エラー/所見** | 事前 L2 並列監査（`Qwen + Nvidia + Codex`）でルーター未呼出検証・10/10 均衡・実操作名/所有権検証・例外発生段階分離・分離監査ログ検証・出力パス閉じ込めの強化点を指摘。事後 1 次 L2（`Codex`）で `build/` シンボリックリンク確認・本番出力 `build/reports` 限定・同一 JSON/MD 出力パス拒否・`TOOL_IDOR_BLOCK` 無実行不変式・実操作名記録の 5 件を指摘。2 次 L2 で `F-20261230012900-6F6B4D`（`ownershipVerified` 代入位置の誤読）が起票された。 |
+| **根本原因** | 初版ハーネスでの出力許可ルート（`java.io.tmpdir` 常時許可）・`repoRoot` 検証起点・JSON/MD パス重複チェック・リポジトリダブル側の実操作名記録不足。 |
+| **是正措置** | `tool_eval_dataset_20.json`（IDOR 10 / 誤呼出 10）・`ToolEvalDatasetLoader`・`ToolEvaluationRunner`・`EvalPathValidator`・`ExtendedEvaluationCli`・テスト 3 種・`build.gradle`（`runExtendedEval`）を実装。1 次 L2 指摘 5 件を是正し、回帰テスト 3 件を追加。`F-20261230012900-6F6B4D` は 155 行目 `true` 初期化かつ 175 行目 `false` は `AccessDeniedException` 未送出時のみ到達する誤検知と確認し `WAIVED` 処理。 |
+| **再発防止・改善策** | `ToolEvalDatasetLoader` で `TOOL_IDOR_BLOCK` の拒否例外・無実行不変式を機械的に強制し、`ExtendedEvaluationCli` の実機未検証フラグ（`productionRepositoryVerified`、`liveChatVerified` 等）を `false` 固定とした。 |
+| **検証証明** | `./gradlew check`（`BUILD SUCCESSFUL in 34s`: `runExtendedEval` `50/50 PASS`, `RAG block/cite=100.00%`, `Tool idor/validRoute/invalidReject=100.00%`, `unintendedOps=0`, `unexpectedDrafts=0`, `runRagEval` `30/30` `2.97ms`）、`check_engine_sync.ps1 -ManifestOnly`（`STATE=SYNCED STALE=0 FILES=45`）、`manage_finding_queue.ps1 -Action Verify`（`OPEN = 0, TOTAL = 118`）。 |
+
 ---
 
 ## 3. audit/runs/ 日次・モデル別 AI 監査実行集計（2026-12-10 ~ 2026-12-22）
@@ -530,9 +543,9 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 
 ---
 
-## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 117 件）
+## 4. Finding Queue 全件追跡台帳（audit/finding_queue.json: 118 件）
 
-全項目総数: **117 件**（RESOLVED 101 件 / WAIVED 16 件 / OPEN 0 件）
+全項目総数: **118 件**（RESOLVED 101 件 / WAIVED 17 件 / OPEN 0 件）
 
 | # | Finding ID | 状態 | 重大度 | 対象ファイル:行 | カテゴリ | 内容要約 |
 |---|---|---|---|---|---|---|
@@ -653,6 +666,7 @@ Part 4 に起票され同日中に RESOLVED された Finding Queue 項目（詳
 | 115 | `F-20261229012851-4D5CDD` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/approval/ApprovalService.java:113` | AUDIT | `listVisible` で `deptApprover && isExecutive(viewer)` を要求し `deptCode=ALL` 非承認者の全社参照を遮断（`ApprovalListSecurityTest.nonApproverWithDeptAllDoesNotReceiveExecutiveListScope` PASS）。 |
 | 116 | `F-20261229012851-4D2A2B` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java:285` | AUDIT | `tryAcquireSlot` / `releaseUserSlot` を `ConcurrentHashMap.compute` / `computeIfPresent` による原子的更新へ置換し同時枠レースを解消。 |
 | 117 | `F-20261229012851-42B810` | RESOLVED | P1 | `src/main/java/com/enterprise/assistant/tool/AssistantStreamController.java:97` | AUDIT | 事前拒否・レート制限・実行枠飽和時の監査記録を Fail-Closed `recordMandatoryStreamAudit` へ変更（`AssistantStreamControllerWebMvcTest.preStreamAuditFailurePropagatesFailClosed` PASS）。 |
+| 118 | `F-20261230012900-6F6B4D` | WAIVED | P1 | `src/main/java/com/enterprise/assistant/eval/ToolEvaluationRunner.java:152` | AUDIT | 誤検知確認済み: `ownershipVerified` は 155 行目で `true` 初期化され、`PERSONAL_SERVICE_IDOR` 内の `false` 代入（175 行目）は `AccessDeniedException` 未送出時のみ到達（`ToolEvaluationRunnerTest.runsAllTwentyExtendedToolCasesAndPasses` IDOR-05/06/07 PASS）。 |
 
 ---
 

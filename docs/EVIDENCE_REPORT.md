@@ -1,6 +1,6 @@
 # プロジェクト4 品質・セキュリティ証跡書（Living Document）
 
-- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 117 件台帳・`audit/evidence/*` 89 件ローカル専用アーカイブ（非公開）・CI URL）
+- **詳細証跡書（全件ログ）**: [EVIDENCE_REPORT_DETAILED.md](EVIDENCE_REPORT_DETAILED.md)（コミット履歴・`finding_queue.json` 118 件台帳・`audit/evidence/*` 89 件ローカル専用アーカイブ（非公開）・CI URL）
 
 ## 1. プロジェクト概要と進捗状況
 - **対象システム**: 社内権限ベース AI 業務アシスタント（Spring Boot 4.2.0 / Java 17 / PostgreSQL `pgvector` / Ollama `qwen4-unbound-128k` + `bge-m3` / `universal-audit-core`）
@@ -10,8 +10,8 @@
   3. 全件監査ログ（`audit_logs`）および OpenAI 互換プロバイダー抽象化
   4. 30 問自動評価セット（遮断率・出典精度）および汎用エンジン還元
 - **進捗状況（Part 10 / Phase 6-5 v1.0 基準線確定時点）**:
-  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）、Phase 7-3（Part 15: 管理者向け文書投入 API `DocumentAdminController`・`DocumentUploadService`・`DocumentChunker`・`DocumentUploadAuditService`・`DocumentUploadExceptionAdvice`、実機 Tomcat `413` 監査・DB ロールバック統合テスト、`liveE2eTest` `PASS`）、Phase 8-1（Part 16\~17: デモ Web UI `src/main/resources/static/{index.html,styles.css,app.js}`・SSE ストリーミング `AssistantStreamController`・`GET /api/auth/me`・`dev` 限定認証必須 `GET /api/dev/accounts`・`GET /api/approvals` N+1 解消・`GET /api/audit-logs` 非管理者マスキング・`build.gradle` `.js`/`.css` および DOM 安全ゲート拡張、事前/L1/L2 監査 P1 3 件解消 `OPEN = 0`、実機ブラウザ E2E `PASS`）
-  - **次期計画（v1.2）**: Phase 8-2\~8-3（Part 18\~20: 拡張評価セット・最終リリース締め）
+  - **完了**: Phase 0\~6（Part 1\~10: v1.0 基準線確定）、Phase 7-1（Part 11\~12: 個人業務スキーマ `V2__personal_work_tables.sql`・`PersonalWorkRepository`・`PersonalWorkService`・`PersonalWorkController`・`BindingFailureAuditAdvice`・`SecurityConfig` 必須監査 `AuthenticationEntryPoint`、および汎用エンジン `A-1`～`A-5`・プロジェクト 4 `B-1`/`B-2`/`B-4` 改善、`OPEN = 0`）、Phase 7-2（Part 13\~14: Tool Calling 意図ルーティング `com.enterprise.assistant.tool`、`V3__approval_execution_log.sql`、`BusinessApprovalActionExecutor`・`ApprovalFailureAuditService`、`LeaveRequestPayloadValidator`、L0\~L2 監査 `PASS`）、Phase 7-3（Part 15: 管理者向け文書投入 API `DocumentAdminController`・`DocumentUploadService`・`DocumentChunker`・`DocumentUploadAuditService`・`DocumentUploadExceptionAdvice`、実機 Tomcat `413` 監査・DB ロールバック統合テスト、`liveE2eTest` `PASS`）、Phase 8-1（Part 16\~17: デモ Web UI `src/main/resources/static/{index.html,styles.css,app.js}`・SSE ストリーミング `AssistantStreamController`・`GET /api/auth/me`・`dev` 限定認証必須 `GET /api/dev/accounts`・`GET /api/approvals` N+1 解消・`GET /api/audit-logs` 非管理者マスキング・`build.gradle` `.js`/`.css` および DOM 安全ゲート拡張、事前/L1/L2 監査 P1 3 件解消 `OPEN = 0`、実機ブラウザ E2E `PASS`）、Phase 8-2（Part 18: RAG RBAC 30 問 + Tool IDOR 遮断・誤呼出検証 20 問の計 50 問拡張評価 `runExtendedEval` / `ExtendedEvaluationCli`・`ToolEvaluationRunner`・`ToolEvalDatasetLoader`・`EvalPathValidator`、`50/50 PASS`、`in-memory-rbac-tool`、L0\~L2 監査・誤検知 `WAIVED` 収束 `OPEN = 0`）
+  - **次期計画（v1.2）**: Phase 8-3（Part 19\~20: 最終全数監査・リリース締め）
 
 ## 2. コアセキュリティ・アーキテクチャ統制
 | 統制領域 | 実装内容 | 対象ファイル |
@@ -78,6 +78,7 @@
 | **Part 10 / Phase 6-5 事前 L0・実機統合/E2E・詳細証跡初稿生成・パイプライン** | Gradle (`check` + `integrationTest` + `liveE2eTest`) / `qwen4-unbound-128k:latest (IQ4_XS)` / `run_pipeline_core.ps1 -IncludeClaude` | `10s` (L0) / `45s` (実機 DB+E2E) / `50.48s` (Qwen 初稿) / `34s` (Pipeline) | Qwen 入力 `2222` / 出力 `3494` (`71.1 tok/s`)、`runRagEval` `30/30` (`2.83ms` → `4.00ms`) | **`PASS`**（`ApprovalConcurrencyIntegrationTest` `200`/`409`、`LivePgvectorOllamaE2ETest` 5 ケース PASS、`20261216_044012_13684_f1f890e9` L1 Clean PASS、`QUEUE=92 RUNS=404 EVIDENCE=70`） |
 | **Part 13\~14 / Phase 7-2 事前 L2・事後 L0/L1/L2** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle | 事前 `108.1s`/`108.1s`/`45.8s`、L1 `34.72s`/`141.7s`+`65.5s`、L2 `23.1s` → 再監査 `17.0s` | Qwen 事前 `2688/2171` (`73.12 tok/s`)・L1 `18184/1895` (`72.53 tok/s`) | **`PASS`**（L2 初回 `FAIL` 指摘 P1=1/P2=3 是正後に再監査 **`PASS`**、P0/P1/P2=0、Info=2） |
 | **Part 15 / Phase 7-3 事前並列・L1/L2・実機統合/E2E** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle / Tomcat + `pgvector` | 事前 `57.46s`/`99.3s`/`74.1s`、L1 `7m55s`、L2 `11m17s`、IT `12s`、E2E `41s` | Qwen 事前 `2146/2812` (`72.90 tok/s`)、`runRagEval` `30/30` (`2.63ms`) | **`PASS`**（`F-20261222012930-2B6F55` `RESOLVED`、`DocumentUploadIntegrationTest` 3/3 PASS、`liveE2eTest` PASS、`OPEN = 0`） |
+| **Part 18 / Phase 8-2 拡張評価 50 問・事前/事後 L0\~L2** | `qwen4-unbound-128k:latest` / `z-ai/glm-5.3-flash` / `gpt-6.3-astra` / Gradle `runExtendedEval` | 事前並列 `1m52s`、L1 `54s`、L2 再検収 `2m6s`、Gradle `check` `34s` | Qwen L2 `28582/246` (`74.39 tok/s`, `15.33s`)、`runExtendedEval` `50/50`、`runRagEval` `30/30` (`2.97ms`) | **`PASS`**（`RAG block/cite=100%`、`Tool idor/validRoute/invalidReject=100%`、`unintendedOps=0`、`unexpectedDrafts=0`、`F-20261230012900-6F6B4D` 誤検知 `WAIVED`、`OPEN = 0 / TOTAL = 118`） |
 
 ## 5. 検証済み範囲と未検証範囲（正直な分離記録）
 - **検証済み（PASS）**:

@@ -440,6 +440,46 @@ tasks.register('runRagEval', JavaExec) {
 	}
 }
 
+tasks.register('runExtendedEval', JavaExec) {
+	group = 'verification'
+	description = 'Executes the 50-case extended evaluation (30 RAG RBAC + 20 Tool IDOR/mis-invocation) and writes reports.'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.enterprise.assistant.eval.ExtendedEvaluationCli'
+	workingDir = projectDir
+	ignoreExitValue = false
+	inputs.files(sourceSets.main.runtimeClasspath)
+	inputs.property('extendedEvalArgs', project.findProperty('extendedEvalArgs')?.toString() ?: '')
+	outputs.dir(layout.buildDirectory.dir('reports/extended-eval'))
+	outputs.upToDateWhen { false }
+	if (project.hasProperty('extendedEvalArgs')) {
+		def allowedDataset = ~/^--(?:rag|tool)-dataset=(?:classpath:eval\/|src\/main\/resources\/eval\/)[A-Za-z0-9_.\-\/]+\.json$/
+		def allowedOutput = ~/^--output-(?:json|md)=build\/reports\/extended-eval\/[A-Za-z0-9_.\-\/]+$/
+		def parsedArgs = project.property('extendedEvalArgs').toString().trim().split(/\s+/).findAll { !it.isEmpty() }
+		def rootReal = projectDir.toPath().toRealPath()
+		parsedArgs.each { token ->
+			def ok = (token ==~ allowedDataset) || (token ==~ allowedOutput)
+			if (!ok || token.contains('..')) {
+				throw new GradleException("Invalid or unconfined extendedEvalArgs token: '${token}'")
+			}
+			def rel = token.substring(token.indexOf('=') + 1)
+			if (!rel.startsWith('classpath:')) {
+				def p = file(rel).toPath().toAbsolutePath().normalize()
+				if (!p.startsWith(rootReal)) {
+					throw new GradleException("Unconfined extendedEvalArgs path '${rel}'.")
+				}
+				def anc = p
+				while (anc != null && !java.nio.file.Files.exists(anc, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+					anc = anc.parent
+				}
+				if (anc == null || java.nio.file.Files.isSymbolicLink(anc) || !anc.toRealPath().startsWith(rootReal)) {
+					throw new GradleException("Symlink/reparse escape in extendedEvalArgs path '${rel}'.")
+				}
+			}
+		}
+		args = parsedArgs
+	}
+}
+
 tasks.register('innerCheck') {
 	group = 'verification'
 	description = 'Fast mid-sprint inner-loop gate (unit/security tests, zero-Korean, sanitization) without doc-sync lock.'
@@ -447,7 +487,7 @@ tasks.register('innerCheck') {
 }
 
 tasks.named('check') {
-	dependsOn 'runRagEval', 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
+	dependsOn 'runRagEval', 'runExtendedEval', 'verifyZeroKorean', 'verifySanitization', 'verifyConfigConsistency'
 	if (Boolean.parseBoolean(System.getenv('CI') ?: 'false') || Boolean.parseBoolean(System.getenv('RUN_CONCURRENCY_TESTS') ?: 'false') || project.hasProperty('withDbTests')) {
 		dependsOn 'integrationTest'
 	}

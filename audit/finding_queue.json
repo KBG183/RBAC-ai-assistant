@@ -1,6 +1,6 @@
 {
     "schema_version":  "1.0",
-    "updated_utc":  "2026-12-29T01:30:32.4739391Z",
+    "updated_utc":  "2026-12-30T01:29:20.7454658Z",
     "items":  [
                   {
                       "id":  "F-20261211014511-C9234F",
@@ -1648,6 +1648,21 @@
                       "resolution_evidence":  "AssistantStreamController uses fail-closed recordMandatoryStreamAudit for pre-stream rejection, rate-limit, and executor saturation; covered by AssistantStreamControllerWebMvcTest.preStreamAuditFailurePropagatesFailClosed (PASS).",
                       "waive_reason":  "",
                       "resolved_utc":  "2026-12-29T01:30:32.4739391Z"
+                  },
+                  {
+                      "id":  "F-20261230012900-6F6B4D",
+                      "status":  "WAIVED",
+                      "severity":  "P1",
+                      "file":  "src/main/java/com/enterprise/assistant/eval/ToolEvaluationRunner.java",
+                      "line":  152,
+                      "rule":  "AUDIT",
+                      "evidence":  "In the PERSONAL_SERVICE_IDOR branch, ownershipVerified is unconditionally set to false, but the pass computation requires \u0027\u0026\u0026 ownershipVerified\u0027. Every PERSONAL_SERVICE_IDOR case (IDOR-05/06/07) can therefore never pass, contradicting ToolEvaluationRunnerTest.runsAllTwentyExtendedToolCasesAndPasses (asserts idorPassed==10, 20/20 passed). The gate will fail closed on every run. Fix: set ownershipVerified = true when the expected AccessDeniedException is thrown before any repository operation (i.e., ownership was enforced), or exclude ownershipVerified from the pass predicate for PERSONAL_SERVICE_IDOR mode and instead verify no operation executed.",
+                      "source_run_id":  "20261230_012656_26172_53d12a7e",
+                      "created_utc":  "2026-12-30T01:29:00.6551398Z",
+                      "resolution_evidence":  "",
+                      "waive_reason":  "Verified false positive: ownershipVerified starts as true at ToolEvaluationRunner.java:155; the assignment ownershipVerified=false inside PERSONAL_SERVICE_IDOR (line 175) is only reachable if invokePersonalOperation returns without throwing AccessDeniedException. Verified by ToolEvaluationRunnerTest.runsAllTwentyExtendedToolCasesAndPasses (IDOR-05/06/07 PASS, 20/20 passed).",
+                      "waived_utc":  "2026-12-30T01:29:20.6517246Z",
+                      "source_sha256":  "91F780D4F62F9A7299296E67E0156EE6B81CA372E5DCE921444AB76082EF56E5"
                   }
               ]
 }
